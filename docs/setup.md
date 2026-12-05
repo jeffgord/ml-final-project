@@ -9,11 +9,11 @@ How to set up this repo: the environment, datasets and model weights, and how to
 Datasets and all model weights are downloaded into the repo itself (`data/clotho_v2/`, `checkpoints/`, both ignored by git), so clone it somewhere with room for them. On HPC that means scratch storage, not your home directory.
 
 ```bash
-git clone --recursive https://github.com/jeffgord/ml-final-project.git
+git clone https://github.com/jeffgord/ml-final-project.git
 cd ml-final-project
 ```
 
-If you already cloned without `--recursive`, run `git submodule update --init`. Otherwise `references/salsa` is empty. (It is only there to read salsa's code; nothing runs from it.)
+`references/salsa` stays empty, which is fine: it is upstream code for reading only, and nothing runs from it. On a machine where you want to read it (e.g. your laptop), run `git submodule update --init`.
 
 ## Python environment
 

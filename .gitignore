@@ -6,3 +6,4 @@ __pycache__/
 runs/
 data/clotho_v2/
 checkpoints/pretrained/
+*.ext3

@@ -18,9 +18,10 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON. Run with `python -m utils.evaluate ...`.
 - No training code yet: the training strategy isn't settled (the plan's recipe section is a draft). Don't add a train script until the team decides.
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
+- `*.ext3`: Singularity overlay images for the HPC conda environment can live in the repo root (git-ignored).
 - `checkpoints/`: downloaded or trained weights (git-ignored). `checkpoints/download_salsa.sh` fetches salsa's `passt_roberta.ckpt`. Pretrained encoder weights (PaSST via torch hub, RoBERTa via Hugging Face) download into `checkpoints/pretrained/` (`PRETRAINED_DIR` in `models/passt.py`, passed as `model_dir`/`cache_dir`).
 - Data, checkpoints, caches and runs live inside the repo folder but never go in git (see `.gitignore`). No environment variables for paths, and nothing stored in `~/.cache`: the user wants everything inside the repo folder (environment variables break with several projects at once).
-- After cloning, run `git submodule update --init` (or clone with `--recursive`), otherwise `references/` is empty.
+- `references/` is empty after a plain clone; run `git submodule update --init` only where you want to read upstream code. Our code never imports from it, so HPC doesn't need it.
 - salsa has no LICENSE file (checked at `983b450`), so keep the attribution lines on anything copied from it.
 
 ## Hard rules
