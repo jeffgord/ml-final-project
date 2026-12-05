@@ -2,7 +2,7 @@
 
 How to set up this repo: locally for writing and reading code, and on NYU HPC for running things on a GPU. How to run each model is in its own doc under [docs/models/](models/). When you add something every model needs (a new dataset, a shared tool), add it here.
 
-**Status: not yet tested end to end.** Nobody has followed the HPC steps all the way yet. If you're the first, fix anything that's wrong here, then remove this note.
+**Status:** the HPC steps worked end to end on Dec 5, 2026 (download, install, and the dual encoder check on an L40S). If something here is wrong for you, fix it.
 
 Everything the code needs (datasets, model weights, caches) is downloaded into the repo folder itself, under `data/` and `checkpoints/`, which git ignores. There are no paths or environment variables to configure.
 
@@ -110,7 +110,6 @@ Then run the commands from the model's doc, from the repo root.
 
 ### Not yet confirmed on Torch
 
-- That the `cu128` PyTorch build runs on the GPU nodes (it installs fine with Python 3.14 in the overlay; `nvidia-smi` on a GPU node shows the highest CUDA version the driver supports).
 - Whether GPU nodes can reach the internet (CPU interactive-job nodes can: `pip` works there).
 - The job sizes above.
 

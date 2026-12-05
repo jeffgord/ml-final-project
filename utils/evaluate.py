@@ -1,9 +1,13 @@
-# Evaluate a model on Clotho v2 (test split by default).
+# Evaluate a model on Clotho v2 (test split by default). Each run appends a row to results.csv.
 #
 #   python -m utils.evaluate --model dual_encoder --checkpoint weights.pt
 #   python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt
 import argparse
+import csv
+import datetime
 import json
+import os
+import subprocess
 import time
 
 import torch
@@ -13,6 +17,7 @@ from tqdm import tqdm
 from data.clotho import Clotho
 from models import MODELS, load_model, load_salsa
 
+RESULTS_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results.csv')
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 
@@ -71,6 +76,22 @@ def evaluate(model, clips, batch_size=32, workers=8):
     return metrics
 
 
+def record(row):
+    """Appends one evaluation to results.csv, with the git commit so every number traces back to its code."""
+    repo = os.path.dirname(RESULTS_CSV)
+    git = lambda *a: subprocess.run(['git', *a], capture_output=True, text=True, cwd=repo).stdout.strip()
+    row = {'date': datetime.datetime.now().isoformat(timespec='seconds'),
+           'commit': git('rev-parse', '--short', 'HEAD'),
+           'uncommitted_changes': bool(git('status', '--porcelain', '--untracked-files=no')),
+           **row}
+    new = not os.path.exists(RESULTS_CSV)
+    with open(RESULTS_CSV, 'a', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=list(row))
+        if new:
+            writer.writeheader()
+        writer.writerow(row)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     weights = parser.add_mutually_exclusive_group(required=True)
@@ -87,3 +108,5 @@ if __name__ == '__main__':
     model = load_salsa(args.salsa_checkpoint) if args.salsa_checkpoint else load_model(args.model, args.checkpoint)
     metrics = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size, args.workers)
     print(json.dumps(metrics))
+    record({'model': args.model or 'salsa_released', 'checkpoint': args.checkpoint or args.salsa_checkpoint,
+            'split': args.split, **metrics})

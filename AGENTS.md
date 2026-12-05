@@ -15,7 +15,8 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
   - `models/passt.py`: PaSST-S (`passt_s_p16_s16_128_ap468`) and its log-mel front end. Parameter names match upstream so pretrained and salsa weights load. `forward` returns `(clip_embedding, token_grid)`.
   - `models/dual_encoder.py`: `DualEncoder` (T1) and `load_salsa_checkpoint` for `passt_roberta.ckpt` (renames salsa's keys, refuses checkpoints whose saved settings differ from what the model hard-codes).
 - Model interface: every model implements `encode_audio(audio, audio_length)`, `encode_text(captions)` and `score(audio, text) -> (n_audio, n_text)`. `utils/evaluate.py` uses only these, so a cross-attention model fits by returning token sequences from the encoders and doing the attention in `score`.
-- `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON. Run with `python -m utils.evaluate ...`.
+- `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON, and appends a row to `results.csv` (repo root, committed) with date, git commit and an uncommitted-changes flag. Run with `python -m utils.evaluate ...`.
+- `results.csv`: every evaluation run, one row each. Results tables in the report come from here, never retyped by hand. Keep it at the repo root (the user doesn't want a folder for a single file).
 - No training code yet: the training strategy isn't settled (the plan's recipe section is a draft). Don't add a train script until the team decides.
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
 - HPC is NYU's Torch cluster. The team's Slurm account is `torch_pr_1469_general` (hard-code it in job scripts and docs). HPC steps are in [docs/setup.md](docs/setup.md).
@@ -37,7 +38,9 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 ## How to verify
 
 - No local GPU. A smoke test with random weights, fake Clotho audio, a stub text encoder and a fake salsa checkpoint ran `utils/evaluate.py` end to end on CPU with both `--checkpoint` and `--salsa-checkpoint`, and the metric function gives 1.0 for perfect rankings and 0.5 mAP@10 when the right clip is always ranked 2nd. It is not in the repo; rerun something similar after big changes.
-- Not checked yet (needs HPC or downloads): that PaSST's pretrained weights load strictly, that `passt_roberta.ckpt` loads (the sacred unpickling workaround in `models/dual_encoder.py` is a guess), and that `python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt` gives 40.11 mAP@10.
+- Checked on HPC: PaSST's pretrained weights load strictly into `models/passt.py`. RoBERTa-large loads with only its unused `lm_head` keys reported as unexpected (expected: we use the encoder only).
+- Checked on HPC (Dec 5, 2026, L40S): `passt_roberta.ckpt` loads (all weights matched; skipped only salsa-only `tau`, `audio_token`, `timing_tau`, `posencode.*`), and `python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt` gives mAP@10 40.08 / R@1 27.64 / R@5 57.00 / R@10 70.45, vs. salsa's README 40.11 / 27.69 / 57.05 / 70.50. Our evaluation pipeline reproduces salsa.
+- Timing on that run: caching test audio 43 s (first run only), audio encoding 3 min 44 s for 1,045 clips (6.8 s per batch of 32, slow compared with 2 s for all 5,225 captions; cause not investigated), scoring 0.4 s.
 
 ## Where our code differs from salsa
 
