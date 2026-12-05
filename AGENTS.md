@@ -20,7 +20,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
 - HPC is NYU's Torch cluster. The team's Slurm account is `torch_pr_1469_general` (hard-code it in job scripts and docs). HPC steps are in [docs/setup.md](docs/setup.md).
 - `.venv/`: the local Python environment (venv, not conda; git-ignored).
-- `slurm/`: Slurm job scripts for NYU Torch (e.g. `slurm/download.sbatch`). Submit from the repo root; logs go to `slurm-<name>-<id>.out` there (git-ignored).
+- `slurm/`: Slurm job scripts for NYU Torch (e.g. `slurm/download.sbatch`). Submit from the repo root. Every job script writes its log to `logs/%x-%j.out` (`#SBATCH --output=logs/%x-%j.out`); `logs/` is git-ignored except `.gitkeep`, which keeps the folder (Slurm won't create it). `slurm/latest.sh` follows the newest log.
 - `*.ext3`: Singularity overlay images for the HPC conda environment can live in the repo root (git-ignored).
 - `checkpoints/`: downloaded or trained weights (git-ignored). `checkpoints/download_salsa.sh` fetches salsa's `passt_roberta.ckpt`. Pretrained encoder weights (PaSST via torch hub, RoBERTa via Hugging Face) download into `checkpoints/pretrained/` (`PRETRAINED_DIR` in `models/passt.py`, passed as `model_dir`/`cache_dir`).
 - Data, checkpoints, caches and runs live inside the repo folder but never go in git (see `.gitignore`). No environment variables for paths, and nothing stored in `~/.cache`: the user wants everything inside the repo folder (environment variables break with several projects at once).

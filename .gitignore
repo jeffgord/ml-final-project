@@ -8,4 +8,5 @@ data/clotho_v2/
 checkpoints/pretrained/
 *.ext3
 .venv/
-slurm-*.out
+logs/*
+!logs/.gitkeep

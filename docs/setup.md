@@ -94,7 +94,7 @@ The downloads take a while, so submit them as a batch job, which keeps running a
 sbatch slurm/download.sbatch
 ```
 
-This runs `data/download_clotho.sh`, `checkpoints/download_salsa.sh` and builds the dual encoder once to fetch the pretrained PaSST and RoBERTa weights. Check progress with `squeue --me` and `tail -f slurm-download-<job id>.out`; the log ends with `All downloads finished.` If the job stops early, submit it again: the scripts resume partial downloads.
+This runs `data/download_clotho.sh`, `checkpoints/download_salsa.sh` and builds the dual encoder once to fetch the pretrained PaSST and RoBERTa weights. Check progress with `squeue --me`, and follow the log with `slurm/latest.sh`; it ends with `All downloads finished.` If the job stops early, submit it again: the scripts resume partial downloads.
 
 ### 5. Get a GPU shell
 

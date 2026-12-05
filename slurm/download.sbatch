@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8GB
 #SBATCH --time=8:00:00
-#SBATCH --output=slurm-%x-%j.out
+#SBATCH --output=logs/%x-%j.out
 
 singularity exec --overlay conda-overlay.ext3:ro /share/apps/images/cuda12.8.1-cudnn9.8.0-ubuntu24.04.2.sif /bin/bash -c "
   source /ext3/env.sh
