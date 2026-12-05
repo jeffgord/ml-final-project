@@ -15,10 +15,10 @@ If you already cloned without `--recursive`, run `git submodule update --init`. 
 
 ## Python environment
 
-salsa used Python 3.11 with PyTorch 2.3; our code has also run with Python 3.14 and PyTorch 2.11 (CPU only, so far). Use conda or venv, whichever you like:
+Use Python 3.14: our code has run with Python 3.14 and PyTorch 2.11 (CPU only, so far). Avoid newer Python releases until librosa's numba dependency and PyTorch's CUDA builds support them. If pytorch.org has no CUDA build for 3.14 that matches your GPU nodes, 3.13 or 3.12 is fine. Use conda or venv, whichever you like:
 
 ```bash
-conda create -n lbar python=3.11
+conda create -n lbar python=3.14
 conda activate lbar
 ```
 
