@@ -1,104 +1,131 @@
 # Setup
 
-How to set up this repo: the environment, datasets and model weights, and how to run an evaluation. When you add something that needs setup (a new dataset, encoder weights, job scripts), add a section for it here.
+How to set up this repo: locally for writing and reading code, and on NYU HPC for running things on a GPU. How to run each model is in its own doc under [docs/models/](models/). When you add something every model needs (a new dataset, a shared tool), add it here.
 
-**Status: not yet tested end to end.** The code has only run locally on CPU with fake data. Nobody has followed these steps on HPC yet. If you're the first, fix anything that's wrong here (and add the real HPC paths and a job script), then remove this note.
+**Status: not yet tested end to end.** Nobody has followed the HPC steps all the way yet. If you're the first, fix anything that's wrong here, then remove this note.
 
-## Clone the repo
+Everything the code needs (datasets, model weights, caches) is downloaded into the repo folder itself, under `data/` and `checkpoints/`, which git ignores. There are no paths or environment variables to configure.
 
-Datasets and all model weights are downloaded into the repo itself (`data/clotho_v2/`, `checkpoints/`, both ignored by git), so clone it somewhere with room for them. On HPC that means scratch storage, not your home directory.
+## Local setup
+
+For writing code and reading upstream code. There's no GPU locally, so real evaluations and training run on HPC.
+
+### Clone, including references
+
+```bash
+git clone --recursive https://github.com/jeffgord/ml-final-project.git
+cd ml-final-project
+```
+
+`--recursive` also fetches `references/salsa`, Primus & Widmer's code, which we read when writing our own (nothing runs from it). If you already cloned without it, run `git submodule update --init`.
+
+### Python environment
+
+Use Python 3.14: our code has run with Python 3.14 and PyTorch 2.11 (CPU only, so far). Avoid newer Python releases until librosa's numba dependency and PyTorch's CUDA builds support them.
+
+Create a virtual environment in the repo root, named `.venv` (git ignores it):
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch torchaudio
+python -m pip install -r requirements.txt
+```
+
+You usually don't need Clotho locally. If you do, the same download script works (see [Datasets](#datasets)).
+
+## NYU HPC (Torch)
+
+For running evaluations and training on a GPU.
+
+**Our Slurm account is `torch_pr_1469_general`.** Every job needs `--account=torch_pr_1469_general`.
+
+### 1. Clone onto scratch
+
+Datasets and weights live inside the repo, so clone it on scratch storage, not in your home directory. No `--recursive`: `references/` isn't needed here.
 
 ```bash
 git clone https://github.com/jeffgord/ml-final-project.git
 cd ml-final-project
 ```
 
-`references/salsa` stays empty, which is fine: it is upstream code for reading only, and nothing runs from it. On a machine where you want to read it (e.g. your laptop), run `git submodule update --init`.
+### 2. Create the conda environment (once)
 
-## Python environment
+The environment lives in a Singularity overlay file in the repo root, named `conda-overlay.ext3` (git ignores `*.ext3`). Create it with NYU's Open OnDemand app: [Create Conda Overlay](https://ood.torch.hpc.nyu.edu/pun/sys/dashboard/batch_connect/sys/create_conda_overlay/session_contexts/new). Settings:
 
-Use Python 3.14: our code has run with Python 3.14 and PyTorch 2.11 (CPU only, so far). Avoid newer Python releases until librosa's numba dependency and PyTorch's CUDA builds support them. If pytorch.org has no CUDA build for 3.14 that matches your GPU nodes, 3.13 or 3.12 is fine. Use conda or venv, whichever you like:
+- **Environment Name:** `conda-overlay` (the file becomes `conda-overlay.ext3`)
+- **Python Version:** 3.14 (see [Python environment](#python-environment) for why not newer)
+- **Overlay File Size:** `25GB-500K`
+- **Account:** `torch_pr_1469_general`
+- **Install Jupyter Kernel:** only if you want to use this environment from Jupyter on Open OnDemand
+
+It takes about 5 minutes and saves the overlay in your scratch folder, not the repo, so move it in from the repo root afterwards:
 
 ```bash
-conda create -n lbar python=3.14
-conda activate lbar
+mv $SCRATCH/conda-overlay.ext3 .
 ```
 
-Install a CUDA build of PyTorch and torchaudio first, using the command from [pytorch.org](https://pytorch.org/get-started/locally/) that matches the GPU node's CUDA version. Then install the rest:
+### 3. Install packages (once)
+
+Installing is too heavy for the login node, so start an interactive job (no GPU needed), then open the overlay read-write from the repo root. `--fakeroot` is needed for read-write overlays on Torch.
 
 ```bash
-pip install -r requirements.txt
+srun --account=torch_pr_1469_general --cpus-per-task=4 --mem=16GB --time=1:00:00 --pty /bin/bash
+singularity exec --fakeroot --overlay conda-overlay.ext3:rw /share/apps/images/cuda12.8.1-cudnn9.8.0-ubuntu24.04.2.sif /bin/bash
+source /ext3/env.sh
 ```
+
+Inside the container, install PyTorch with CUDA 12.8 (the image's version), then the rest:
+
+```bash
+python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128
+python -m pip install -r requirements.txt
+which 7z || conda install -c conda-forge p7zip
+python -c "import torch, torchaudio, transformers, librosa, h5py; print(torch.__version__, torch.version.cuda)"
+```
+
+Use `python -m pip`, not plain `pip`, so packages go into the overlay's Python even if another `pip` comes first on your `PATH`. The last line should print a CUDA version, not `None` (`None` means you got the CPU-only build).
+
+### 4. Download the data (once)
+
+The downloads take a while, so submit them as a batch job, which keeps running after you log out. Leave the read-write container first (`exit`), since the job opens the overlay read-only. From the repo root on the login node:
+
+```bash
+sbatch slurm/download.sbatch
+```
+
+This runs `data/download_clotho.sh`, `checkpoints/download_salsa.sh` and builds the dual encoder once to fetch the pretrained PaSST and RoBERTa weights. Check progress with `squeue --me` and `tail -f slurm-download-<job id>.out`; the log ends with `All downloads finished.` If the job stops early, submit it again: the scripts resume partial downloads.
+
+### 5. Get a GPU shell
+
+To run anything on a GPU, start a GPU job and open the overlay read-only (`:ro`, so several jobs can share it) with `--nv` for GPU access:
+
+```bash
+srun --account=torch_pr_1469_general --gres=gpu:1 --cpus-per-task=8 --mem=32GB --time=1:00:00 --pty /bin/bash
+singularity exec --nv --overlay conda-overlay.ext3:ro /share/apps/images/cuda12.8.1-cudnn9.8.0-ubuntu24.04.2.sif /bin/bash
+source /ext3/env.sh
+```
+
+Then run the commands from the model's doc, from the repo root.
+
+### Not yet confirmed on Torch
+
+- That the `cu128` PyTorch build runs on the GPU nodes (it installs fine with Python 3.14 in the overlay; `nvidia-smi` on a GPU node shows the highest CUDA version the driver supports).
+- Whether GPU nodes can reach the internet (CPU interactive-job nodes can: `pip` works there).
+- The job sizes above.
 
 ## Datasets
 
 ### Clotho v2
 
-Used for everything: training, validation and the test results we report. Needs `wget` and `7z` (package `p7zip`; on HPC try `module avail p7zip`, or `conda install -c conda-forge p7zip`).
+Used for everything: training, validation and the test results we report. Needs `wget` and `7z`.
 
 ```bash
 data/download_clotho.sh
 ```
 
-This downloads from [Zenodo record 4783391](https://zenodo.org/records/4783391) into `data/clotho_v2/` (audio in `development/`, `validation/`, `evaluation/`, plus the caption CSVs). It is safe to rerun if a download breaks. The code reads Clotho from there; there is no path to configure.
+This downloads from [Zenodo record 4783391](https://zenodo.org/records/4783391) into `data/clotho_v2/` (audio in `development/`, `validation/`, `evaluation/`, plus the caption CSVs). It is safe to rerun if a download breaks.
 
-## Model weights
+## Pretrained weights
 
-### Pretrained encoders (automatic)
-
-PaSST's AudioSet weights (about 0.3 GB, via torch hub) and RoBERTa-large (about 1.4 GB, via Hugging Face) download automatically into `checkpoints/pretrained/` the first time a model is built.
-
-On many clusters the GPU nodes have no internet. If so, build the model once on the login node to download them, from the repo root:
-
-```bash
-python -c "from models import DualEncoder; DualEncoder()"
-```
-
-### salsa's released checkpoint
-
-Primus & Widmer's trained dual encoder. We use it to check our evaluation code (see below), and it is planned as the distillation teacher.
-
-```bash
-checkpoints/download_salsa.sh
-```
-
-This downloads 5 parts and joins them into `checkpoints/passt_roberta.ckpt`.
-
-## Running an evaluation
-
-On a GPU node, from the repo root, give a model name (see `MODELS` in `models/__init__.py`) and a weights file saved with `torch.save(model.state_dict(), path)`:
-
-```bash
-python -m utils.evaluate --model dual_encoder --checkpoint path/to/weights.pt
-```
-
-It scores every test caption against every test clip and prints one line of JSON: mAP@10, R@1, R@5, R@10 (as fractions, so 0.4011 = 40.11) and how long encoding and scoring took. Add `--split val` to use the validation split.
-
-The first run on a split is slower: it resamples that split's audio to 32 kHz and caches it in `data/clotho_v2_<split>_32k.hdf`. Later runs reuse the cache.
-
-### Check: salsa's checkpoint
-
-Before trusting any of our numbers, run salsa's released checkpoint through the same script:
-
-```bash
-python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt
-```
-
-salsa's README expects:
-
-| mAP@10 | R@1 | R@5 | R@10 |
-| --- | --- | --- | --- |
-| 40.11 | 27.69 | 57.05 | 70.50 |
-
-Small differences in the last digit are fine. A large gap means something in our data loading, model or metrics is wrong.
-
-## If something goes wrong
-
-- **Out of GPU memory**: lower `--batch-size` (default 32).
-- **Data loader errors or slowness**: try `--workers` equal to the number of CPU cores your job requested (default 8).
-
-Loading salsa's checkpoint:
-
-- **`ValueError: checkpoint has ... our model assumes ...`**: the checkpoint was trained with settings our `DualEncoder` doesn't implement. Don't work around it; tell the team.
-- **`missing keys` / `unexpected keys`**: weight names don't line up between salsa's checkpoint and our model. Post the full message.
-- **An error about `sacred` while loading the checkpoint**: salsa saved its config with the `sacred` library, and our loader's workaround for this hasn't been tested on the real file yet. As a quick fix, `pip install sacred` and rerun, then tell the team so we can fix the loader.
+Pretrained encoders (e.g. PaSST, RoBERTa-large) download automatically into `checkpoints/pretrained/` the first time a model is built, and are reused after that. If GPU nodes turn out to have no internet, build the model once in the step-3 job first; each model's doc has the command.

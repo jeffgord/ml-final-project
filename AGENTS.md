@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for coding agents (and teammates) working in this repo. The full plan is in [docs/implementation-plan.md](docs/implementation-plan.md); read it first. Setup steps for teammates (environment, data, checkpoint, first evaluation) are in [docs/setup.md](docs/setup.md); keep it in sync when commands or paths change.
+Notes for coding agents (and teammates) working in this repo. The full plan is in [docs/implementation-plan.md](docs/implementation-plan.md); read it first. General repo setup (local venv, NYU HPC environment, Clotho download) is in [docs/setup.md](docs/setup.md). How to run each model (weights, evaluation, checks) is in its own doc under [docs/models/](docs/models/), e.g. [docs/models/dual_encoder.md](docs/models/dual_encoder.md); add one per new model. Keep these in sync when commands or paths change.
 
 ## Project in one paragraph
 
@@ -18,6 +18,9 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON. Run with `python -m utils.evaluate ...`.
 - No training code yet: the training strategy isn't settled (the plan's recipe section is a draft). Don't add a train script until the team decides.
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
+- HPC is NYU's Torch cluster. The team's Slurm account is `torch_pr_1469_general` (hard-code it in job scripts and docs). HPC steps are in [docs/setup.md](docs/setup.md).
+- `.venv/`: the local Python environment (venv, not conda; git-ignored).
+- `slurm/`: Slurm job scripts for NYU Torch (e.g. `slurm/download.sbatch`). Submit from the repo root; logs go to `slurm-<name>-<id>.out` there (git-ignored).
 - `*.ext3`: Singularity overlay images for the HPC conda environment can live in the repo root (git-ignored).
 - `checkpoints/`: downloaded or trained weights (git-ignored). `checkpoints/download_salsa.sh` fetches salsa's `passt_roberta.ckpt`. Pretrained encoder weights (PaSST via torch hub, RoBERTa via Hugging Face) download into `checkpoints/pretrained/` (`PRETRAINED_DIR` in `models/passt.py`, passed as `model_dir`/`cache_dir`).
 - Data, checkpoints, caches and runs live inside the repo folder but never go in git (see `.gitignore`). No environment variables for paths, and nothing stored in `~/.cache`: the user wants everything inside the repo folder (environment variables break with several projects at once).
