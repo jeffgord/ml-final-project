@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 from transformers import AutoModel, AutoTokenizer
 
-from models.passt import PaSST, SAMPLE_RATE
+from models.passt import PRETRAINED_DIR, PaSST, SAMPLE_RATE
 
 WINDOW_SECONDS = 10
 PUNCTUATION = str.maketrans('', '', string.punctuation)
@@ -24,8 +24,9 @@ class DualEncoder(nn.Module):
         self.audio_encoder = PaSST(s_patchout_t=s_patchout_t, s_patchout_f=s_patchout_f)
         self.audio_encoder.load_pretrained()
         self.text_encoder = AutoModel.from_pretrained(
-            text_model, add_pooling_layer=False, hidden_dropout_prob=0.2, attention_probs_dropout_prob=0.2)
-        self.tokenizer = AutoTokenizer.from_pretrained(text_model)
+            text_model, add_pooling_layer=False, hidden_dropout_prob=0.2, attention_probs_dropout_prob=0.2,
+            cache_dir=PRETRAINED_DIR)
+        self.tokenizer = AutoTokenizer.from_pretrained(text_model, cache_dir=PRETRAINED_DIR)
         self.max_caption_tokens = max_caption_tokens
         self.audio_proj = nn.Linear(768, embed_dim)
         self.text_proj = nn.Linear(self.text_encoder.config.hidden_size, embed_dim)

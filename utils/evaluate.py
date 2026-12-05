@@ -1,7 +1,7 @@
 # Evaluate a model on Clotho v2 (test split by default).
 #
-#   python -m utils.evaluate --data-dir D --model dual_encoder --checkpoint weights.pt
-#   python -m utils.evaluate --data-dir D --salsa-checkpoint passt_roberta.ckpt
+#   python -m utils.evaluate --model dual_encoder --checkpoint weights.pt
+#   python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt
 import argparse
 import json
 import time
@@ -73,7 +73,6 @@ def evaluate(model, clips, batch_size=32, workers=8):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--data-dir', required=True, help='folder containing clotho_v2/')
     weights = parser.add_mutually_exclusive_group(required=True)
     weights.add_argument('--checkpoint', help='state dict for --model')
     weights.add_argument('--salsa-checkpoint', help="salsa's released passt_roberta.ckpt")
@@ -86,5 +85,5 @@ if __name__ == '__main__':
     if args.checkpoint and not args.model:
         parser.error('--checkpoint needs --model')
     model = load_salsa(args.salsa_checkpoint) if args.salsa_checkpoint else load_model(args.model, args.checkpoint)
-    metrics = evaluate(model.to(DEVICE), Clotho(args.data_dir, args.split), args.batch_size, args.workers)
+    metrics = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size, args.workers)
     print(json.dumps(metrics))

@@ -10,7 +10,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 
 - `references/`: upstream repos as git submodules, read-only, for looking at their code. Currently only `references/salsa` (pinned at `983b450`, Oct 2024). Never edit or run code inside `references/`.
 - Code we run is adapted from `references/` into our own layout (`data/`, `models/`, `utils/`), rewritten freely to keep it small (no need to mirror upstream structure). Each adapted file starts with a comment naming the source files and commit.
-- `data/clotho.py`: Clotho v2. `Clotho` has one item per clip (audio zero-padded to 30 s) and the 5 captions per clip in `.captions`. Audio is resampled to 32 kHz once and cached in `<data_dir>/clotho_v2_<split>_32k.hdf`.
+- `data/clotho.py`: Clotho v2. `Clotho` has one item per clip (audio zero-padded to 30 s) and the 5 captions per clip in `.captions`. Reads from `data/clotho_v2/` (filled by `data/download_clotho.sh`) with no path configuration. Audio is resampled to 32 kHz once and cached in `data/clotho_v2_<split>_32k.hdf`.
 - `models/`: one file per model. `models/__init__.py` has the `MODELS` registry (name → class), `load_model(name, state_dict_path)` and `load_salsa(path)`.
   - `models/passt.py`: PaSST-S (`passt_s_p16_s16_128_ap468`) and its log-mel front end. Parameter names match upstream so pretrained and salsa weights load. `forward` returns `(clip_embedding, token_grid)`.
   - `models/dual_encoder.py`: `DualEncoder` (T1) and `load_salsa_checkpoint` for `passt_roberta.ckpt` (renames salsa's keys, refuses checkpoints whose saved settings differ from what the model hard-codes).
@@ -18,7 +18,8 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON. Run with `python -m utils.evaluate ...`.
 - No training code yet: the training strategy isn't settled (the plan's recipe section is a draft). Don't add a train script until the team decides.
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
-- Data, checkpoints, caches and runs never go in git (see `.gitignore`).
+- `checkpoints/`: downloaded or trained weights (git-ignored). `checkpoints/download_salsa.sh` fetches salsa's `passt_roberta.ckpt`. Pretrained encoder weights (PaSST via torch hub, RoBERTa via Hugging Face) download into `checkpoints/pretrained/` (`PRETRAINED_DIR` in `models/passt.py`, passed as `model_dir`/`cache_dir`).
+- Data, checkpoints, caches and runs live inside the repo folder but never go in git (see `.gitignore`). No environment variables for paths, and nothing stored in `~/.cache`: the user wants everything inside the repo folder (environment variables break with several projects at once).
 - After cloning, run `git submodule update --init` (or clone with `--recursive`), otherwise `references/` is empty.
 - salsa has no LICENSE file (checked at `983b450`), so keep the attribution lines on anything copied from it.
 
@@ -32,7 +33,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 ## How to verify
 
 - No local GPU. A smoke test with random weights, fake Clotho audio, a stub text encoder and a fake salsa checkpoint ran `utils/evaluate.py` end to end on CPU with both `--checkpoint` and `--salsa-checkpoint`, and the metric function gives 1.0 for perfect rankings and 0.5 mAP@10 when the right clip is always ranked 2nd. It is not in the repo; rerun something similar after big changes.
-- Not checked yet (needs HPC or downloads): that PaSST's pretrained weights load strictly, that `passt_roberta.ckpt` loads (the sacred unpickling workaround in `models/dual_encoder.py` is a guess), and that `python -m utils.evaluate --data-dir D --salsa-checkpoint passt_roberta.ckpt` gives 40.11 mAP@10.
+- Not checked yet (needs HPC or downloads): that PaSST's pretrained weights load strictly, that `passt_roberta.ckpt` loads (the sacred unpickling workaround in `models/dual_encoder.py` is a guess), and that `python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt` gives 40.11 mAP@10.
 
 ## Where our code differs from salsa
 

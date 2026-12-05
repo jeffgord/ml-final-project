@@ -6,6 +6,8 @@ How to set up this repo: the environment, datasets and model weights, and how to
 
 ## Clone the repo
 
+Datasets and all model weights are downloaded into the repo itself (`data/clotho_v2/`, `checkpoints/`, both ignored by git), so clone it somewhere with room for them. On HPC that means scratch storage, not your home directory.
+
 ```bash
 git clone --recursive https://github.com/jeffgord/ml-final-project.git
 cd ml-final-project
@@ -28,90 +30,58 @@ Install a CUDA build of PyTorch and torchaudio first, using the command from [py
 pip install -r requirements.txt
 ```
 
-## Storage
-
-Datasets, checkpoints and caches are large and must not go in git. Put them on scratch storage (not your home directory, which usually has a small quota) and point an environment variable at it:
-
-```bash
-export DATA=/path/to/scratch/lbar
-mkdir -p $DATA
-```
-
-The first run also downloads pretrained weights (PaSST via torch hub, RoBERTa-large via Hugging Face) into your home directory by default. To keep those on scratch too:
-
-```bash
-export TORCH_HOME=$DATA/cache/torch
-export HF_HOME=$DATA/cache/huggingface
-```
-
-Put these `export` lines in your job scripts or shell profile so every run uses the same folders.
-
 ## Datasets
 
 ### Clotho v2
 
-Used for everything: training, validation and the test results we report.
-
-
-From [Zenodo record 4783391](https://zenodo.org/records/4783391) (same files as salsa's `scripts/download_clothov2.sh`). Extracting needs `7z` (package `p7zip`).
+Used for everything: training, validation and the test results we report. Needs `wget` and `7z` (package `p7zip`; on HPC try `module avail p7zip`, or `conda install -c conda-forge p7zip`).
 
 ```bash
-mkdir -p $DATA/clotho_v2 && cd $DATA/clotho_v2
-for f in clotho_audio_development.7z clotho_audio_validation.7z clotho_audio_evaluation.7z \
-         clotho_captions_development.csv clotho_captions_validation.csv clotho_captions_evaluation.csv LICENSE; do
-  wget -nc https://zenodo.org/records/4783391/files/$f
-done
-for f in *.7z; do 7z x $f; done && rm *.7z
-cd -
+data/download_clotho.sh
 ```
 
-You should end up with:
-
-```
-$DATA/clotho_v2/
-  development/   validation/   evaluation/        (the .wav files)
-  clotho_captions_development.csv
-  clotho_captions_validation.csv
-  clotho_captions_evaluation.csv
-```
+This downloads from [Zenodo record 4783391](https://zenodo.org/records/4783391) into `data/clotho_v2/` (audio in `development/`, `validation/`, `evaluation/`, plus the caption CSVs). It is safe to rerun if a download breaks. The code reads Clotho from there; there is no path to configure.
 
 ## Model weights
 
-Pretrained encoder weights (PaSST, RoBERTa-large) download automatically on first use (see Storage). Weights that need a manual download are listed here.
+### Pretrained encoders (automatic)
 
-### salsa's released checkpoint (`passt_roberta.ckpt`)
+PaSST's AudioSet weights (about 0.3 GB, via torch hub) and RoBERTa-large (about 1.4 GB, via Hugging Face) download automatically into `checkpoints/pretrained/` the first time a model is built.
 
-Primus & Widmer's trained dual encoder. We use it to check our evaluation code (see below) and it is planned as the distillation teacher. It comes in 5 parts that are joined into one file (same as salsa's `scripts/download_checkpoint.sh`):
+On many clusters the GPU nodes have no internet. If so, build the model once on the login node to download them, from the repo root:
 
 ```bash
-cd $DATA
-wget https://cloud.cp.jku.at/index.php/s/pMWRbJzXqFPPzgD/download/passt_roberta.1.ckpt
-wget https://cloud.cp.jku.at/index.php/s/aMDLmLTZH4jCHwq/download/passt_roberta.2.ckpt
-wget https://cloud.cp.jku.at/index.php/s/3kKiQJFk45R7S5k/download/passt_roberta.3.ckpt
-wget https://cloud.cp.jku.at/index.php/s/ijLwzPAQrqKRf5P/download/passt_roberta.4.ckpt
-wget https://cloud.cp.jku.at/index.php/s/Np4A5nobAkaSGpY/download/passt_roberta.5.ckpt
-cat passt_roberta.*.ckpt > passt_roberta.ckpt && rm passt_roberta.[1-5].ckpt
-cd -
+python -c "from models import DualEncoder; DualEncoder()"
 ```
+
+### salsa's released checkpoint
+
+Primus & Widmer's trained dual encoder. We use it to check our evaluation code (see below), and it is planned as the distillation teacher.
+
+```bash
+checkpoints/download_salsa.sh
+```
+
+This downloads 5 parts and joins them into `checkpoints/passt_roberta.ckpt`.
 
 ## Running an evaluation
 
 On a GPU node, from the repo root, give a model name (see `MODELS` in `models/__init__.py`) and a weights file saved with `torch.save(model.state_dict(), path)`:
 
 ```bash
-python -m utils.evaluate --data-dir $DATA --model dual_encoder --checkpoint path/to/weights.pt
+python -m utils.evaluate --model dual_encoder --checkpoint path/to/weights.pt
 ```
 
 It scores every test caption against every test clip and prints one line of JSON: mAP@10, R@1, R@5, R@10 (as fractions, so 0.4011 = 40.11) and how long encoding and scoring took. Add `--split val` to use the validation split.
 
-The first run on a split is slower: it resamples that split's audio to 32 kHz and caches it in `$DATA/clotho_v2_<split>_32k.hdf`. Later runs reuse the cache.
+The first run on a split is slower: it resamples that split's audio to 32 kHz and caches it in `data/clotho_v2_<split>_32k.hdf`. Later runs reuse the cache.
 
 ### Check: salsa's checkpoint
 
 Before trusting any of our numbers, run salsa's released checkpoint through the same script:
 
 ```bash
-python -m utils.evaluate --data-dir $DATA --salsa-checkpoint $DATA/passt_roberta.ckpt
+python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt
 ```
 
 salsa's README expects:

@@ -11,6 +11,7 @@ from tqdm import tqdm
 
 from models.passt import SAMPLE_RATE
 
+DATA_DIR = os.path.dirname(os.path.abspath(__file__))  # data/download_clotho.sh puts clotho_v2/ here
 SPLITS = {'train': 'development', 'val': 'validation', 'test': 'evaluation'}
 CLIP_SECONDS = 30  # every clip is zero-padded to 30 s (Clotho clips are 15-30 s)
 
@@ -18,10 +19,10 @@ CLIP_SECONDS = 30  # every clip is zero-padded to 30 s (Clotho clips are 15-30 s
 class Clotho(torch.utils.data.Dataset):
     """One item per clip. Each clip has 5 captions.
 
-    Audio is decoded and resampled to 32 kHz once, then cached in <data_dir>/clotho_v2_<split>_32k.hdf.
+    Audio is decoded and resampled to 32 kHz once, then cached in data/clotho_v2_<split>_32k.hdf.
     """
 
-    def __init__(self, data_dir, split):
+    def __init__(self, split, data_dir=DATA_DIR):
         self.split = SPLITS[split]
         root = os.path.join(data_dir, 'clotho_v2')
         captions = pd.read_csv(os.path.join(root, f'clotho_captions_{self.split}.csv'))

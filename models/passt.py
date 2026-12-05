@@ -2,12 +2,16 @@
 # Adapted from references/salsa (983b450): models/audio/passt.py and
 # models/audio/external/hear21passt/hear21passt/models/{passt.py,preprocess.py}.
 # Parameter names match the original so pretrained and salsa checkpoints load unchanged.
+import os
+
 import torch
 import torch.nn as nn
 import torchaudio
 
 WEIGHTS_URL = 'https://github.com/kkoutini/PaSST/releases/download/v0.0.2-audioset/passt-s-f128-p16-s16-ap.468.pt'
 SAMPLE_RATE = 32000
+# downloaded pretrained weights (PaSST, RoBERTa) are kept in the repo, not in ~/.cache
+PRETRAINED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'checkpoints', 'pretrained')
 
 
 class MelSpectrogram(nn.Module):
@@ -115,7 +119,7 @@ class PaSST(nn.Module):
         self.head_dist = nn.Linear(embed_dim, num_classes)
 
     def load_pretrained(self):
-        state = torch.hub.load_state_dict_from_url(WEIGHTS_URL, map_location='cpu')
+        state = torch.hub.load_state_dict_from_url(WEIGHTS_URL, model_dir=PRETRAINED_DIR, map_location='cpu')
         self.load_state_dict(state)
 
     def forward(self, audio):

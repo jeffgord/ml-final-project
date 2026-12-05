@@ -4,3 +4,5 @@ __pycache__/
 *.ckpt
 *.hdf
 runs/
+data/clotho_v2/
+checkpoints/pretrained/
