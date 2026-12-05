@@ -6,6 +6,13 @@ Notes for coding agents (and teammates) working in this repo. The full plan is i
 
 NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio retrieval (text query → ranked Clotho clips). We rebuild Calvet & Torre's (DCASE 2025) cross-attention model on top of Primus & Widmer's public code ([salsa](https://github.com/OptimusPrimus/salsa)), then give the cross-attention finer audio tokens (PaSST patches, fPaSST frames, BEATs patches) instead of Calvet's ≤3 tokens per clip. Calvet & Torre released no code.
 
+## Repo layout
+
+- `references/`: upstream repos as git submodules, read-only, for looking at their code. Currently only `references/salsa` (pinned at `983b450`, Oct 2024). Never edit or run code inside `references/`.
+- Code we run or modify is copied out of `references/` into our own tree. Copy only the files we actually use, and put one line at the top of each copied file naming the source path and commit, so `diff` against the submodule shows our changes.
+- After cloning, run `git submodule update --init` (or clone with `--recursive`), otherwise `references/` is empty.
+- salsa has no LICENSE file (checked at `983b450`), so keep the attribution lines on anything copied from it.
+
 ## Hard rules
 
 - **Do not write report text.** The course requires the report to be in the team's own words, with no LLMs. Agents may help with code, figures, tables of numbers and checking facts, not report prose.
@@ -18,6 +25,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 **salsa (Primus & Widmer)**
 - PaSST wrapper: `return_sequence=False` (default) returns `(CLS + dist) / 2`, one vector per 10 s window. `return_sequence=True` returns the token grid `(B, freq, time, 768)`.
 - `forward_audio` averages over frequency (`.mean(1)`). Clips are cut into 10 s windows (`segment_length=10`, `hop_length=10`).
+- Environment: `environment.yml` is a full conda export pinned to Python 3.11 and CUDA 11.8 for linux-64, so it won't install as-is on a Mac.
 - Temperature: `initial_tau=0.05`, frozen by default. Optional `sequence_model` transformer exists but has `num_layers=0` by default.
 - Released checkpoint `passt_roberta.ckpt` (via `scripts/download_checkpoint.sh`): README expects **40.11 mAP@10** on Clotho test.
 - Clotho-only training per README, single A40: stage 1 → **28.20**, stage 2 (distillation) → **29.94** mAP@10. Batch 64, 20 epochs, cosine decay, 1 warm-up epoch.
