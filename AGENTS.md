@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for coding agents (and teammates) working in this repo. The full plan is in [docs/implementation-plan.md](docs/implementation-plan.md); read it first.
+Notes for coding agents (and teammates) working in this repo. The full plan is in [docs/implementation-plan.md](docs/implementation-plan.md); read it first. Setup steps for teammates (environment, data, checkpoint, first evaluation) are in [docs/setup.md](docs/setup.md); keep it in sync when commands or paths change.
 
 ## Project in one paragraph
 
