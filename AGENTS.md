@@ -9,7 +9,16 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 ## Repo layout
 
 - `references/`: upstream repos as git submodules, read-only, for looking at their code. Currently only `references/salsa` (pinned at `983b450`, Oct 2024). Never edit or run code inside `references/`.
-- Code we run or modify is copied out of `references/` into our own tree. Copy only the files we actually use, and put one line at the top of each copied file naming the source path and commit, so `diff` against the submodule shows our changes.
+- Code we run is adapted from `references/` into our own layout (`data/`, `models/`, `utils/`), rewritten freely to keep it small (no need to mirror upstream structure). Each adapted file starts with a comment naming the source files and commit.
+- `data/clotho.py`: Clotho v2. `Clotho` has one item per clip (audio zero-padded to 30 s) and the 5 captions per clip in `.captions`. Audio is resampled to 32 kHz once and cached in `<data_dir>/clotho_v2_<split>_32k.hdf`.
+- `models/`: one file per model. `models/__init__.py` has the `MODELS` registry (name → class), `load_model(name, state_dict_path)` and `load_salsa(path)`.
+  - `models/passt.py`: PaSST-S (`passt_s_p16_s16_128_ap468`) and its log-mel front end. Parameter names match upstream so pretrained and salsa weights load. `forward` returns `(clip_embedding, token_grid)`.
+  - `models/dual_encoder.py`: `DualEncoder` (T1) and `load_salsa_checkpoint` for `passt_roberta.ckpt` (renames salsa's keys, refuses checkpoints whose saved settings differ from what the model hard-codes).
+- Model interface: every model implements `encode_audio(audio, audio_length)`, `encode_text(captions)` and `score(audio, text) -> (n_audio, n_text)`. `utils/evaluate.py` uses only these, so a cross-attention model fits by returning token sequences from the encoders and doing the attention in `score`.
+- `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON. Run with `python -m utils.evaluate ...`.
+- No training code yet: the training strategy isn't settled (the plan's recipe section is a draft). Don't add a train script until the team decides.
+- Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
+- Data, checkpoints, caches and runs never go in git (see `.gitignore`).
 - After cloning, run `git submodule update --init` (or clone with `--recursive`), otherwise `references/` is empty.
 - salsa has no LICENSE file (checked at `983b450`), so keep the attribution lines on anything copied from it.
 
@@ -20,11 +29,24 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - **Report on the Clotho v2 test split** (1,045 clips, 5,225 captions). Validation split is for checkpoint selection only. Never train on test.
 - **Only state facts you checked** in code or a paper; say when something is a guess.
 
+## How to verify
+
+- No local GPU. A smoke test with random weights, fake Clotho audio, a stub text encoder and a fake salsa checkpoint ran `utils/evaluate.py` end to end on CPU with both `--checkpoint` and `--salsa-checkpoint`, and the metric function gives 1.0 for perfect rankings and 0.5 mAP@10 when the right clip is always ranked 2nd. It is not in the repo; rerun something similar after big changes.
+- Not checked yet (needs HPC or downloads): that PaSST's pretrained weights load strictly, that `passt_roberta.ckpt` loads (the sacred unpickling workaround in `models/dual_encoder.py` is a guess), and that `python -m utils.evaluate --data-dir D --salsa-checkpoint passt_roberta.ckpt` gives 40.11 mAP@10.
+
+## Where our code differs from salsa
+
+- Eval embeds each clip once and each caption once (salsa embeds every clip 5 times, once per caption). Results should be identical because eval is deterministic.
+- Clips longer than 30 s are truncated instead of randomly cropped (Clotho clips are 15–30 s, so this should rarely matter).
+
 ## Facts checked in code
 
 **salsa (Primus & Widmer)**
 - PaSST wrapper: `return_sequence=False` (default) returns `(CLS + dist) / 2`, one vector per 10 s window. `return_sequence=True` returns the token grid `(B, freq, time, 768)`.
 - `forward_audio` averages over frequency (`.mean(1)`). Clips are cut into 10 s windows (`segment_length=10`, `hop_length=10`).
+- Code structure: one big entry script `experiments/ex_dcase24.py` (~1,200 lines) built on sacred (config via `with key=value`), PyTorch Lightning and wandb. It imports every dataset (Clotho, AudioCaps, WavCaps, AudioSet), so copying only the Clotho path means trimming imports.
+- Eval command: `cmd_test_on_clothov2` loads the checkpoint with `strict=False` and runs `trainer.test` on the Clotho `evaluation` split. `strict=False` can hide missing weights, so check the load.
+- Gotchas: `wandb.login()` runs at import time, even for eval (set `WANDB_MODE=offline` or `disabled` if you don't want an account). It imports `nltk.corpus.stopwords`, which needs the NLTK stopwords data downloaded. Data root is `directories.data_dir`, default the current directory, and it expects `<data_dir>/clotho_v2/{development,validation,evaluation}/` plus the caption and metadata CSVs (from `scripts/download_clothov2.sh`).
 - Environment: `environment.yml` is a full conda export pinned to Python 3.11 and CUDA 11.8 for linux-64, so it won't install as-is on a Mac.
 - Temperature: `initial_tau=0.05`, frozen by default. Optional `sequence_model` transformer exists but has `num_layers=0` by default.
 - Released checkpoint `passt_roberta.ckpt` (via `scripts/download_checkpoint.sh`): README expects **40.11 mAP@10** on Clotho test.

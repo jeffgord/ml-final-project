@@ -1,0 +1,90 @@
+# Evaluate a model on Clotho v2 (test split by default).
+#
+#   python -m utils.evaluate --data-dir D --model dual_encoder --checkpoint weights.pt
+#   python -m utils.evaluate --data-dir D --salsa-checkpoint passt_roberta.ckpt
+import argparse
+import json
+import time
+
+import torch
+from torch.utils.data import DataLoader
+from tqdm import tqdm
+
+from data.clotho import Clotho
+from models import MODELS, load_model, load_salsa
+
+DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+
+
+def autocast():
+    return torch.autocast('cuda', dtype=torch.float16, enabled=DEVICE == 'cuda')
+
+
+@torch.no_grad()
+def encode_clips(model, clips, batch_size, workers):
+    model.eval()
+    out = []
+    for b in tqdm(DataLoader(clips, batch_size, num_workers=workers), desc='audio'):
+        with autocast():
+            out.append(model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE)).float())
+    return torch.cat(out)
+
+
+@torch.no_grad()
+def encode_captions(model, captions, batch_size):
+    model.eval()
+    out = []
+    for i in tqdm(range(0, len(captions), batch_size), desc='text'):
+        with autocast():
+            out.append(model.encode_text(captions[i:i + batch_size]).float())
+    return torch.cat(out)
+
+
+def retrieval_metrics(scores, target):
+    """scores: (n_captions, n_clips), target: (n_captions,) index of the correct clip.
+    Each caption has one correct clip, so mAP@10 is the reciprocal rank if it is in the top 10, else 0."""
+    hits = scores.topk(10, dim=1).indices == target[:, None]
+    rank = hits.float().argmax(dim=1) + 1
+    return {
+        'mAP@10': torch.where(hits.any(dim=1), 1 / rank, 0.).mean().item(),
+        'R@1': hits[:, :1].any(dim=1).float().mean().item(),
+        'R@5': hits[:, :5].any(dim=1).float().mean().item(),
+        'R@10': hits.any(dim=1).float().mean().item(),
+    }
+
+
+@torch.no_grad()
+def evaluate(model, clips, batch_size=32, workers=8):
+    """Scores every caption against every clip. Also times encoding and scoring separately, since
+    cross-attention models cannot precompute a single vector per clip."""
+    start = time.time()
+    audio = encode_clips(model, clips, batch_size, workers)
+    text = encode_captions(model, [c for cs in clips.captions for c in cs], batch_size)
+    encoded = time.time()
+    with autocast():
+        scores = torch.cat([model.score(audio, text[i:i + batch_size]).float().cpu()
+                            for i in range(0, len(text), batch_size)], dim=1).T  # (n_captions, n_clips)
+    target = torch.arange(len(clips)).repeat_interleave(5)  # caption k belongs to clip k // 5
+    metrics = retrieval_metrics(scores, target)
+    metrics['encode_seconds'] = round(encoded - start, 1)
+    metrics['score_seconds'] = round(time.time() - encoded, 1)
+    return metrics
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--data-dir', required=True, help='folder containing clotho_v2/')
+    weights = parser.add_mutually_exclusive_group(required=True)
+    weights.add_argument('--checkpoint', help='state dict for --model')
+    weights.add_argument('--salsa-checkpoint', help="salsa's released passt_roberta.ckpt")
+    parser.add_argument('--model', choices=list(MODELS), help='required with --checkpoint')
+    parser.add_argument('--split', default='test', choices=['val', 'test'])
+    parser.add_argument('--batch-size', type=int, default=32)
+    parser.add_argument('--workers', type=int, default=8)
+    args = parser.parse_args()
+
+    if args.checkpoint and not args.model:
+        parser.error('--checkpoint needs --model')
+    model = load_salsa(args.salsa_checkpoint) if args.salsa_checkpoint else load_model(args.model, args.checkpoint)
+    metrics = evaluate(model.to(DEVICE), Clotho(args.data_dir, args.split), args.batch_size, args.workers)
+    print(json.dumps(metrics))

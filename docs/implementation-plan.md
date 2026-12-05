@@ -13,9 +13,9 @@ Our plan, as agreed with the professor:
 1. Rebuild Calvet & Torre's cross-attention on top of Primus & Widmer's public code ([salsa](https://github.com/OptimusPrimus/salsa)).
 2. Replace the 3 coarse tokens with finer tokens, and try more than one audio encoder (PaSST, fPaSST, BEATs).
 
-## Training recipe
+## Training recipe (draft, not settled)
 
-Every model we train uses the same light recipe, so differences come from the architecture, not the training.
+We haven't decided the training strategy yet. The settings below are a starting proposal. The one firm rule: every model in the main table uses the same recipe, so differences come from the architecture, not the training.
 
 - **Data:** Clotho v2 training split only (3,839 clips, 19,195 captions). Validation split for picking checkpoints.
 - **Settings:** salsa's stage-1 settings: batch size 64, 20 epochs, 1 warm-up epoch, then a cosine learning-rate decay. One fixed seed.
@@ -107,7 +107,8 @@ Once T1 scores around 28–30 mAP@10, the pipeline works. Every later model is m
 
 - [ ] Set up salsa on NYU HPC and download Clotho v2
 - [ ] Evaluate the released checkpoint and match 40.11 mAP@10
-- [ ] Generate the distillation targets from the released checkpoint
+- [ ] Settle the training recipe
+- [ ] Generate the distillation targets from the released checkpoint (if the recipe uses distillation)
 - [ ] Train T1 with the fixed recipe
 - [ ] Write the pooling module and cross-attention head, then train T2 and T3
 

@@ -1,0 +1,9 @@
+torch>=2.3
+torchaudio>=2.3
+transformers>=4.41
+librosa
+soundfile
+h5py
+numpy
+pandas
+tqdm
