@@ -1,4 +1,4 @@
-# Evaluate a model on Clotho v2 (test split by default). Each run appends a row to results.csv.
+# Evaluate a model on Clotho v2 (test split by default). With --record, the run is appended to results.csv.
 #
 #   python -m utils.evaluate --model dual_encoder --checkpoint weights.pt
 #   python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt
@@ -101,6 +101,7 @@ if __name__ == '__main__':
     parser.add_argument('--model', choices=list(MODELS), help='required with --checkpoint')
     parser.add_argument('--split', default='test', choices=['val', 'test'])
     parser.add_argument('--batch-size', type=int, default=32)
+    parser.add_argument('--record', action='store_true', help='append this run to results.csv')
     args = parser.parse_args()
 
     if args.checkpoint and not args.model:
@@ -108,5 +109,6 @@ if __name__ == '__main__':
     model = load_salsa(args.salsa_checkpoint) if args.salsa_checkpoint else load_model(args.model, args.checkpoint)
     metrics = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size)
     print(json.dumps(metrics))
-    record({'model': args.model or 'salsa_released', 'checkpoint': args.checkpoint or args.salsa_checkpoint,
-            'split': args.split, **metrics})
+    if args.record:
+        record({'model': args.model or 'salsa_released', 'checkpoint': args.checkpoint or args.salsa_checkpoint,
+                'split': args.split, **metrics})

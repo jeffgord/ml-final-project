@@ -48,7 +48,7 @@ python -m utils.evaluate --model dual_encoder --checkpoint path/to/weights.pt
 
 It scores every test caption against every test clip and prints one line of JSON: mAP@10, R@1, R@5, R@10 and how long encoding and scoring took. Add `--split val` for the validation split.
 
-Every run also appends a row to `results.csv` in the repo root (date, git commit, whether there were uncommitted changes, model, checkpoint, split, metrics, timings). Commit it after runs you want to keep: it is the source for our results tables. Pull first, since teammates append to the same file.
+Add `--record` to append the run as a row to `results.csv` in the repo root (date, git commit, whether there were uncommitted changes, model, checkpoint, split, metrics, timings). Use it for runs you want to keep, then commit the file: it is the source for our results tables. Pull first, since teammates append to the same file.
 
 The first run on a split is slower: it resamples that split's audio to 32 kHz and caches it in `data/clotho_v2_<split>_32k.hdf`. Later runs reuse the cache.
 
