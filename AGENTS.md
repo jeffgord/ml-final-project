@@ -17,7 +17,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Model interface: every model implements `encode_audio(audio, audio_length)`, `encode_text(captions)` and `score(audio, text) -> (n_audio, n_text)`. `utils/evaluate.py` uses only these, so a cross-attention model fits by returning token sequences from the encoders and doing the attention in `score`.
 - `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON, and appends a row to `results.csv` (repo root, committed) with date, git commit and an uncommitted-changes flag. Run with `python -m utils.evaluate ...`.
 - `results.csv`: every evaluation run, one row each. Results tables in the report come from here, never retyped by hand. Keep it at the repo root (the user doesn't want a folder for a single file).
-- No training code yet. The recipes are settled (see plan), so a train script can be written; fix the slow audio encoding first.
+- No training code yet. The recipes are settled (see plan), so a train script can be written.
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
 - HPC is NYU's Torch cluster. The team's Slurm account is `torch_pr_1469_general` (hard-code it in job scripts and docs). HPC steps are in [docs/setup.md](docs/setup.md).
 - `.venv/`: the local Python environment (venv, not conda; git-ignored).
@@ -40,7 +40,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - No local GPU. A smoke test with random weights, fake Clotho audio, a stub text encoder and a fake salsa checkpoint ran `utils/evaluate.py` end to end on CPU with both `--checkpoint` and `--salsa-checkpoint`, and the metric function gives 1.0 for perfect rankings and 0.5 mAP@10 when the right clip is always ranked 2nd. It is not in the repo; rerun something similar after big changes.
 - Checked on HPC: PaSST's pretrained weights load strictly into `models/passt.py`. RoBERTa-large loads with only its unused `lm_head` keys reported as unexpected (expected: we use the encoder only).
 - Checked on HPC (Dec 5, 2026, L40S): `passt_roberta.ckpt` loads (all weights matched; skipped only salsa-only `tau`, `audio_token`, `timing_tau`, `posencode.*`), and `python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt` gives mAP@10 40.08 / R@1 27.64 / R@5 57.00 / R@10 70.45, vs. salsa's README 40.11 / 27.69 / 57.05 / 70.50. Our evaluation pipeline reproduces salsa.
-- Timing on that run: caching test audio 43 s (first run only), audio encoding 3 min 44 s for 1,045 clips (6.8 s per batch of 32, slow compared with 2 s for all 5,225 captions; cause not investigated). At this speed a 20-epoch training run would take ~65 h, so fixing it blocks all training, scoring 0.4 s.
+- Timing on that run: caching test audio 43 s (first run only), audio encoding 3 min 44 s for 1,045 clips (6.8 s per batch of 32), text 2 s for all 5,225 captions, scoring 0.4 s. The slow audio was the data loader's 8 worker processes: with none, encoding all 1,045 test clips takes 6.2 s (checked Dec 6). Per batch of 32 clips: reading from the HDF cache 0.15 s, PaSST forward 0.1 s in fp16 (0.34 s fp32), mel 0.006 s.
 
 ## Where our code differs from salsa
 
@@ -85,6 +85,8 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Model list T1–T7 and priorities: see plan.
 
 ## Pitfalls
+
+- Don't use DataLoader worker processes (`num_workers > 0`) without timing them. On HPC's Python 3.14 they start with `forkserver` and made audio encoding ~35× slower; they also can't copy a `Clotho` whose HDF file is already open ("h5py objects cannot be pickled") or a script piped in through stdin.
 
 - Mixup, time shifting and random cropping can break captions about timing ("…at the end"). Prefer frequency masking, patchout or gain changes.
 - Cross-attention scores every caption–clip pair (~5.5M on test). Batch the scoring, cache audio tokens and time it; don't assume dual-encoder speed.

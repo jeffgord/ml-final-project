@@ -54,12 +54,11 @@ The first run on a split is slower: it resamples that split's audio to 32 kHz an
 
 ## Training
 
-Not written yet: the training recipe isn't settled (see [the plan](../implementation-plan.md)).
+Not written yet. The recipes are settled (see [the plan](../implementation-plan.md)).
 
 ## If something goes wrong
 
 - **Out of GPU memory**: lower `--batch-size` (default 32).
-- **Data loader errors or slowness**: set `--workers` to the number of CPU cores your job requested (default 8).
 
 Loading salsa's checkpoint:
 

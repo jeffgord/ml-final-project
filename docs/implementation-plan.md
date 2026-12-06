@@ -31,7 +31,7 @@ Why no distillation: salsa's released checkpoint, the obvious teacher, is a PaSS
 
 What to expect: recipe 1's T1 is exactly salsa's Clotho-only stage 1, which scored 28.20 (README) and 28.93 (paper) mAP@10. Getting close to that checks our training code.
 
-Speeding up audio encoding comes first, before any training. At evaluation PaSST takes 6.8 s per batch of 32 clips (against 2 s for all 5,225 captions). At that speed, with the backward pass, one recipe-1 run would take roughly 65 hours (about 300 steps of ~40 s per epoch, 20 epochs), which doesn't fit the deadline. salsa trained the same recipe on one A40, so the slowness is probably a problem in our code.
+Audio encoding is fast enough (fixed Dec 6): the slowness was the data loader's worker processes, and without them encoding the 1,045 test clips takes 6.2 s instead of 224 s. Training speed is not measured yet.
 
 ## Audio tokens
 
@@ -110,7 +110,7 @@ Once recipe 1's T1 scores about 28 mAP@10, the training code works. Every later 
 - [x] Set up salsa on NYU HPC and download Clotho v2
 - [x] Evaluate the released checkpoint and match 40.11 mAP@10 (got 40.08, Dec 5)
 - [x] Settle both training recipes (Dec 6)
-- [ ] Speed up audio encoding (blocks all training)
+- [x] Speed up audio encoding (data-loader workers were the cause; 224 s → 6.2 s, Dec 6)
 - [ ] Train T1 with recipe 1 and check it reaches about 28 mAP@10 (salsa's Clotho-only stage 1)
 - [ ] Write the pooling module and cross-attention head, then train T2 and T3
 

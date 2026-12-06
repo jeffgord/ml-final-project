@@ -26,10 +26,11 @@ def autocast():
 
 
 @torch.no_grad()
-def encode_clips(model, clips, batch_size, workers):
+def encode_clips(model, clips, batch_size):
     model.eval()
     out = []
-    for b in tqdm(DataLoader(clips, batch_size, num_workers=workers), desc='audio'):
+    # No worker processes: reading from the HDF cache is fast, and on Python 3.14 workers made encoding ~35x slower.
+    for b in tqdm(DataLoader(clips, batch_size), desc='audio'):
         with autocast():
             out.append(model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE)).float())
     return torch.cat(out)
@@ -59,11 +60,11 @@ def retrieval_metrics(scores, target):
 
 
 @torch.no_grad()
-def evaluate(model, clips, batch_size=32, workers=8):
+def evaluate(model, clips, batch_size=32):
     """Scores every caption against every clip. Also times encoding and scoring separately, since
     cross-attention models cannot precompute a single vector per clip."""
     start = time.time()
-    audio = encode_clips(model, clips, batch_size, workers)
+    audio = encode_clips(model, clips, batch_size)
     text = encode_captions(model, [c for cs in clips.captions for c in cs], batch_size)
     encoded = time.time()
     with autocast():
@@ -100,13 +101,12 @@ if __name__ == '__main__':
     parser.add_argument('--model', choices=list(MODELS), help='required with --checkpoint')
     parser.add_argument('--split', default='test', choices=['val', 'test'])
     parser.add_argument('--batch-size', type=int, default=32)
-    parser.add_argument('--workers', type=int, default=8)
     args = parser.parse_args()
 
     if args.checkpoint and not args.model:
         parser.error('--checkpoint needs --model')
     model = load_salsa(args.salsa_checkpoint) if args.salsa_checkpoint else load_model(args.model, args.checkpoint)
-    metrics = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size, args.workers)
+    metrics = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size)
     print(json.dumps(metrics))
     record({'model': args.model or 'salsa_released', 'checkpoint': args.checkpoint or args.salsa_checkpoint,
             'split': args.split, **metrics})
