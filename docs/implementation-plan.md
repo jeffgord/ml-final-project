@@ -13,17 +13,25 @@ Our plan, as agreed with the professor:
 1. Rebuild Calvet & Torre's cross-attention on top of Primus & Widmer's public code ([salsa](https://github.com/OptimusPrimus/salsa)).
 2. Replace the 3 coarse tokens with finer tokens, and try more than one audio encoder (PaSST, fPaSST, BEATs).
 
-## Training recipe (draft, not settled)
+## Training recipes (settled Dec 6)
 
-We haven't decided the training strategy yet. The settings below are a starting proposal. The one firm rule: every model in the main table uses the same recipe, so differences come from the architecture, not the training.
+We have two recipes. Recipe 1 is the bare minimum that gives us enough for the write-up. Recipe 2 is a nice-to-have with more data and changes that give cross-attention a better chance to show its worth. Models trained with different recipes never go in the same comparison. Within a recipe, data, loss, optimizer, schedule and checkpoint choice are shared by every model; encoder-specific settings (such as PaSST's patch dropping) may differ between encoders but are identical for a dual encoder and the cross-attention models built on the same encoder, so their gap measures only the head. Any tuning gets the same budget for every model.
 
-- **Data:** Clotho v2 training split only (3,839 clips, 19,195 captions). Validation split for picking checkpoints.
-- **Settings:** salsa's stage-1 settings: batch size 64, 20 epochs, 1 warm-up epoch, then a cosine learning-rate decay. One fixed seed.
-- **Loss:** the normal contrastive loss (L_sup) plus a distillation loss (L_dist), weighted equally.
-- **Distillation targets:** run salsa's released checkpoint once over the training captions to get a caption–audio similarity matrix. Reuse that same matrix for every model. (Primus averaged 3 models for their targets; ours come from 1, so they are a bit weaker.)
-- **Encoders are fine-tuned end-to-end**, like Calvet & Torre's main models. They also trained from pretrained encoders, not from a trained dual encoder.
 
-Expect absolute scores around 28–30 mAP@10, not 40+. salsa's README reports 28.20 for PaSST stage 1 and 29.94 after distillation with Clotho-only training. That is the price of skipping the extra datasets, and it hits every model equally.
+| Decision | Recipe 1 (minimum) | Recipe 2 (nice-to-have) |
+| --- | --- | --- |
+| 1. What gets trained | Fine-tune both encoders (PaSST and RoBERTa-large) end-to-end from their pretrained weights, as salsa and Calvet & Torre do | Same |
+| 2. Training data | Clotho v2 training split only (3,839 clips, 19,195 captions); validation split for picking checkpoints | Clotho plus TACOS (12,358 Freesound clips, 1.6 GB on Zenodo), with clips that overlap Clotho's validation or test splits removed by Freesound ID |
+| 3. Loss | salsa's contrastive loss: both directions, temperature 0.05 (frozen), captions of the same clip count as positives. No distillation | Same contrastive loss on Clotho captions and TACOS's clip-level captions. TACOS's timed captions are used in a time-restricted version for the cross-attention models: a timed caption may only attend to the audio tokens inside its time span. Train T3 both with and without this loss and report both |
+| 4. Augmentation | salsa's only: PaSST patch dropping (15 of 62 time slices, 2 of 8 frequency rows) and random shifts of the log-mel frequency range. Because patches are dropped, T3's pooling groups output tokens by the time slice and frequency row they came from, not by their position in the shortened list (otherwise a "second 3" token can contain parts of second 4). Other encoders (fPaSST, BEATs) get their own usual regularisation | Recipe 1's, plus order captions built from TACOS: when one timed caption ends at least 1 s before another starts, join them with a template ("A, then B") as an extra caption for that clip. The reversed caption ("B, then A") is a hard negative that must score lower for the same clip. No LLM rewording, no extra audio augmentation, and never mixup or time shifting (they break timing captions) |
+| 5. Optimizer and schedule | salsa's: AdamW without weight decay, learning rate 2e-5 for every parameter (new heads included), 1 warm-up epoch, then cosine decay to 1e-7 by epoch 20; batch 64; bfloat16 mixed precision. An epoch is one pass over captions (19,195 items, so each clip is seen 5 times), as in salsa. Only if audio encoding can't be made fast: one item per clip with a random one of its captions (5× less work, no longer comparable with salsa's 28.20). If T3's loss falls much more slowly than T1's early on, raise the learning rate of all new layers in every model, not just T3's head | Same optimizer and schedule. Number of epochs decided after measuring training speed (an epoch is at least twice as long as recipe 1's) |
+| 6. Checkpoint, seeds, tuning | Evaluate validation mAP@10 after every epoch (every 2–5 epochs if cross-attention validation turns out slow, the same for every model), keep the best checkpoint and also save the last. One seed per model, the same seed for all; training-to-training variation is not measured. Every comparison gets bootstrap confidence intervals over the test captions (free, no extra training). No tuning in the main comparison: every setting comes from salsa or Calvet & Torre. Sweeps on T3 pick settings on validation and go in a separate table | Same |
+
+Why no distillation: salsa's released checkpoint, the obvious teacher, is a PaSST + RoBERTa dual encoder, the same architecture as T1. T1 can copy its scores almost exactly, while the cross-attention models are pulled toward dual-encoder rankings, so distillation is not neutral between the models we compare. It costs every model about 1–2 mAP@10 (salsa's Clotho-only distillation added 1.25 with a one-model teacher, 2.32 with three).
+
+What to expect: recipe 1's T1 is exactly salsa's Clotho-only stage 1, which scored 28.20 (README) and 28.93 (paper) mAP@10. Getting close to that checks our training code.
+
+Speeding up audio encoding comes first, before any training. At evaluation PaSST takes 6.8 s per batch of 32 clips (against 2 s for all 5,225 captions). At that speed, with the backward pass, one recipe-1 run would take roughly 65 hours (about 300 steps of ~40 s per epoch, 20 epochs), which doesn't fit the deadline. salsa trained the same recipe on one A40, so the slowness is probably a problem in our code.
 
 ## Audio tokens
 
@@ -68,7 +76,7 @@ Each encoder gets a dual-encoder version. Without it, we couldn't tell whether a
 Reference rows (not trained by us):
 
 - **2024 DCASE baseline:** 0.222 mAP@10, copied from the challenge page.
-- **salsa released checkpoint:** we evaluate it ourselves (README expects 40.11 mAP@10). This checks our evaluation code, and it is also our distillation teacher.
+- **salsa released checkpoint:** we evaluate it ourselves (README expects 40.11 mAP@10). This checks our evaluation code, and it is the teacher for the distillation experiment after recipe 1.
 
 ## Evaluation
 
@@ -93,25 +101,19 @@ Only after the core models are done.
 - Frequency rows: 1, 2, 4 or 8
 - Pooling type: average vs. max vs. a small learned pooler (one learned query per 1 s × frequency-band cell). This tests whether averaging washes out short sounds.
 
-**Scaling up, in this order:**
-
-1. Data augmentation that keeps timing intact (frequency masking, patchout, gain changes, reworded captions). Avoid mixing clips or shifting time, which can break captions like "at the end."
-2. Add WavCaps (salsa has a download script).
-3. AudioCaps only if we can get the audio; salsa's README says it isn't publicly downloadable.
-
-If we scale up, rerun at least T1–T3 under the new recipe and report them as a separate block. Never mix recipes in one comparison.
+**Distillation (after recipe 1):** distill T1 and T3 from salsa's released checkpoint (40.08 mAP@10 in our evaluation; trained on Clotho, AudioCaps and WavCaps), storing the teacher's clip and caption embeddings once. Use the result to decide whether recipe 2 should include distillation.
 
 ## First milestone
 
-Once T1 scores around 28–30 mAP@10, the pipeline works. Every later model is mostly a new head or encoder on top of it.
+Once recipe 1's T1 scores about 28 mAP@10, the training code works. Every later model is mostly a new head or encoder on top of it.
 
 - [x] Set up salsa on NYU HPC and download Clotho v2
 - [x] Evaluate the released checkpoint and match 40.11 mAP@10 (got 40.08, Dec 5)
-- [ ] Settle the training recipe
-- [ ] Generate the distillation targets from the released checkpoint (if the recipe uses distillation)
-- [ ] Train T1 with the fixed recipe
+- [x] Settle both training recipes (Dec 6)
+- [ ] Speed up audio encoding (blocks all training)
+- [ ] Train T1 with recipe 1 and check it reaches about 28 mAP@10 (salsa's Clotho-only stage 1)
 - [ ] Write the pooling module and cross-attention head, then train T2 and T3
 
-Open questions: who owns which models, and our final deadline.
+Deadline: Dec 15. Open question: who owns which models.
 
 We should expect that cross-attention may not beat the dual encoder. Calvet & Torre's best single model was their dual encoder (41.66 mAP@10). The project guide says we are graded on design and analysis, not on beating SOTA, so a negative result is fine if we can explain it.

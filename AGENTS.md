@@ -17,7 +17,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Model interface: every model implements `encode_audio(audio, audio_length)`, `encode_text(captions)` and `score(audio, text) -> (n_audio, n_text)`. `utils/evaluate.py` uses only these, so a cross-attention model fits by returning token sequences from the encoders and doing the attention in `score`.
 - `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON, and appends a row to `results.csv` (repo root, committed) with date, git commit and an uncommitted-changes flag. Run with `python -m utils.evaluate ...`.
 - `results.csv`: every evaluation run, one row each. Results tables in the report come from here, never retyped by hand. Keep it at the repo root (the user doesn't want a folder for a single file).
-- No training code yet: the training strategy isn't settled (the plan's recipe section is a draft). Don't add a train script until the team decides.
+- No training code yet. The recipes are settled (see plan), so a train script can be written; fix the slow audio encoding first.
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
 - HPC is NYU's Torch cluster. The team's Slurm account is `torch_pr_1469_general` (hard-code it in job scripts and docs). HPC steps are in [docs/setup.md](docs/setup.md).
 - `.venv/`: the local Python environment (venv, not conda; git-ignored).
@@ -31,7 +31,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 ## Hard rules
 
 - **Do not write report text.** The course requires the report to be in the team's own words, with no LLMs. Agents may help with code, figures, tables of numbers and checking facts, not report prose.
-- **One fixed training recipe for every model in the main table** (see plan). Never compare models trained with different recipes in the same table block.
+- **One shared training recipe per comparison** (see plan). Never compare models trained with different recipes in the same table block. Within a recipe, encoder-specific settings may differ between encoders but must be identical for models that share an encoder (e.g. T1–T3), and every model gets the same tuning budget.
 - **Report on the Clotho v2 test split** (1,045 clips, 5,225 captions). Validation split is for checkpoint selection only. Never train on test.
 - **Only state facts you checked** in code or a paper; say when something is a guess.
 
@@ -40,7 +40,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - No local GPU. A smoke test with random weights, fake Clotho audio, a stub text encoder and a fake salsa checkpoint ran `utils/evaluate.py` end to end on CPU with both `--checkpoint` and `--salsa-checkpoint`, and the metric function gives 1.0 for perfect rankings and 0.5 mAP@10 when the right clip is always ranked 2nd. It is not in the repo; rerun something similar after big changes.
 - Checked on HPC: PaSST's pretrained weights load strictly into `models/passt.py`. RoBERTa-large loads with only its unused `lm_head` keys reported as unexpected (expected: we use the encoder only).
 - Checked on HPC (Dec 5, 2026, L40S): `passt_roberta.ckpt` loads (all weights matched; skipped only salsa-only `tau`, `audio_token`, `timing_tau`, `posencode.*`), and `python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt` gives mAP@10 40.08 / R@1 27.64 / R@5 57.00 / R@10 70.45, vs. salsa's README 40.11 / 27.69 / 57.05 / 70.50. Our evaluation pipeline reproduces salsa.
-- Timing on that run: caching test audio 43 s (first run only), audio encoding 3 min 44 s for 1,045 clips (6.8 s per batch of 32, slow compared with 2 s for all 5,225 captions; cause not investigated), scoring 0.4 s.
+- Timing on that run: caching test audio 43 s (first run only), audio encoding 3 min 44 s for 1,045 clips (6.8 s per batch of 32, slow compared with 2 s for all 5,225 captions; cause not investigated). At this speed a 20-epoch training run would take ~65 h, so fixing it blocks all training, scoring 0.4 s.
 
 ## Where our code differs from salsa
 
@@ -60,7 +60,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Released checkpoint `passt_roberta.ckpt` (via `scripts/download_checkpoint.sh`): README expects **40.11 mAP@10** on Clotho test.
 - Clotho-only training per README, single A40: stage 1 → **28.20**, stage 2 (distillation) → **29.94** mAP@10. Batch 64, 20 epochs, cosine decay, 1 warm-up epoch.
 - Distillation targets are not shipped. Generate them with `cmd_generate_embeddings` from a trained checkpoint, then train with `distill_from=<model>`, `distill_weight`, `loss_weight`.
-- AudioCaps audio is not publicly downloadable (README says to ask the author). WavCaps has a download script.
+- AudioCaps audio is not publicly downloadable (README says to ask the author; unofficial YouTube scrapers exist). WavCaps has a download script.
 
 **PaSST (`passt_s_p16_s16_128_ap468`)**: 32 kHz, 128 mels, hop 320 (100 frames/s), 16×16 patches, no overlap → **8 freq × 62 time tokens per 10 s**, 768-dim.
 
@@ -73,12 +73,15 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - **BEATs:** 8 × 62 patch tokens per 10 s (Schmid et al., arXiv 2409.09546, which also lists fPaSST at 250 tokens per 10 s). The PretrainedSED repo also has frame-level BEATs, ATST-F, M2D and ASiT checkpoints.
 - **Calvet & Torre (DCASE 2025 workshop):** text tokens are queries, audio tokens are keys/values; 8 heads, joint dim 1024; caption score = mean cosine over text tokens. Trained end-to-end from pretrained PaSST + RoBERTa-large, not from a trained dual encoder. Adam, lr 2e-5 → 1e-7 cosine after 1 warm-up epoch; batch 64 for Clotho-only; then distillation following Primus. Token-level batch had to drop to 96 (from 128) on the full dataset for memory. Best single model was the dual encoder (41.66 mAP@10). Frozen encoders hurt a lot (token-level 24.18).
 - **Primus & Widmer (DCASE 2024, 1st place):** L = L_sup + λ·L_dist, τ = 0.05, λ = 1; targets = averaged similarity matrices of 3 stage-1 models (PaSST, ATST, MobileNet + RoBERTa-large).
+- **Primus et al. paper (arXiv 2408.11641):** training data ClothoV2 (3,840 train clips), AudioCaps (51,308) and WavCaps (403,050, GPT-written captions), with WavCaps clips overlapping Clotho's evaluation splits removed. Clotho-only PaSST stage 1: 28.93 mAP@10; distilling from a 3-model ensemble gives 31.25, self-distillation from one model 30.18. Full-data recipe: pretrain on all three, then fine-tune on Clotho with L_sup + L_dist → PaSST 40.14 mAP@10 / R@1 27.69, which matches salsa's README numbers for the released checkpoint (the paper doesn't name the row as the release). Stage 1: Adam, 20 epochs, 1 warm-up epoch, lr 2e-5 → 1e-7 cosine, batch 64. No augmentation besides PaSST's patchout (and ATST frequency warping); no text augmentation.
+- **TACOS (Primus et al., arXiv 2505.07609, WASPAA 2025):** 12,358 Freesound clips (15–30 s, 76.6 h) with 47,748 timestamped captions (one sound each) plus one GPT-4o-mini clip-level caption per file; 10,358 train / 2,000 test. Zenodo record 15379789, 1.6 GB with audio included; captions CC BY 4.0, audio under per-file Freesound licenses. Adding the clip-level captions to Clotho training gave +1.2 mAP@10 on Clotho test (29.29 → 30.53, ASiT encoder, single run). The paper excludes files overlapping Clotho's validation/test splits but doesn't say how; their loader drops IDs listed in a DCASE 2025 exclusion file.
+- **Other caption datasets:** AudioCaps audio exists only on YouTube (unofficial scraper packages; some clips missing). MACS has 3,930 TAU urban-scene files with captions; its audio is a separate download.
 - **Clotho v2:** clips 15–30 s; train 3,839 clips / 19,195 captions; val and test 1,045 / 5,225 each. Each caption has one correct clip, so mAP@10 equals MRR@10.
 
 ## Design decisions already made
 
 - Fine tokens: per 10 s window, adaptive average pool to **4 freq × 10 time** (1 token/s). fPaSST has no frequency axis → 1 × 10. Concatenate windows, add a clip-level time position encoding.
-- Distillation teacher: salsa's released checkpoint, run once; the same targets for every model.
+- Two training recipes, settled Dec 6 (table in the plan): recipe 1 is salsa's Clotho-only stage 1 (fine-tune everything, contrastive loss, patch dropping, AdamW 2e-5, 20 epochs over captions); recipe 2 adds TACOS, order captions with reversed-order hard negatives, and a time-restricted loss for T3 (run with and without). One seed per model; bootstrap intervals on comparisons. No distillation in either recipe: the natural teacher (salsa's released checkpoint) has T1's architecture, so it isn't neutral between models. Distilling T1 and T3 is an extra experiment after recipe 1. Recipe 2 adds TACOS.
 - Model list T1–T7 and priorities: see plan.
 
 ## Pitfalls
@@ -87,4 +90,4 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Cross-attention scores every caption–clip pair (~5.5M on test). Batch the scoring, cache audio tokens and time it; don't assume dual-encoder speed.
 - Raw PaSST patches are ~1,500 tokens per 30 s clip. Pool before attention or memory blows up.
 - If WavCaps is added, drop clips that overlap with Clotho (DCASE rules forbid Freesound overlap with evaluation data).
-- Expect ~28–30 mAP@10 with Clotho-only training. Lower than published numbers is expected, not a bug, as long as the released checkpoint reproduces 40.11 in our eval.
+- Expect ~28 mAP@10 for T1 with recipe 1 (salsa's Clotho-only stage 1: 28.20 README, 28.93 paper); that is the training-code check. Lower than published numbers is expected: those use AudioCaps, WavCaps and distillation.
