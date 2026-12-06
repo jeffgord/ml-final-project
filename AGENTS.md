@@ -17,7 +17,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Model interface: every model implements `encode_audio(audio, audio_length)`, `encode_text(captions)` and `score(audio, text) -> (n_audio, n_text)`. `utils/evaluate.py` uses only these, so a cross-attention model fits by returning token sequences from the encoders and doing the attention in `score`.
 - `utils/evaluate.py`: loads `--model NAME --checkpoint STATE_DICT` or `--salsa-checkpoint`, scores all captions against all clips, prints mAP@10, R@1/5/10 and encode/score times as JSON, and, with `--record`, appends a row to `results.csv` (repo root, committed) with date, git commit and an uncommitted-changes flag. Run with `python -m utils.evaluate ...`.
 - `results.csv`: every evaluation run made with `--record`, one row each. Results tables in the report come from here, never retyped by hand. Keep it at the repo root (the user doesn't want a folder for a single file).
-- No training code yet. The recipes are settled (see plan), so a train script can be written.
+- `utils/train.py`: recipe 1 (salsa's Clotho-only stage 1). `python -m utils.train --model NAME --name RUN` trains on Clotho train with one item per caption, evaluates on val after every epoch with `utils.evaluate.evaluate`, and saves `checkpoints/<RUN>/best.pt` (best val mAP@10) and `last.pt` as state dicts. It uses only `encode_audio`, `encode_text` and `score`, so new models need no training changes. Settings are module constants (batch 64, 20 epochs, AdamW lr 2e-5, cosine to 1e-7 by epoch 15, tau 0.05, bfloat16). On HPC: `sbatch slurm/train.sbatch MODEL RUN`. Then score the test split with `utils.evaluate --checkpoint checkpoints/<RUN>/best.pt --record`. Not yet run on HPC; a CPU smoke test with a tiny stub model and fake clips ran 3 epochs (loss fell, val mAP rose).
 - Run everything from the repo root with `python -m` (imports are `from data.clotho ...`, `from models ...`).
 - HPC is NYU's Torch cluster. The team's Slurm account is `torch_pr_1469_general` (hard-code it in job scripts and docs). HPC steps are in [docs/setup.md](docs/setup.md).
 - `.venv/`: the local Python environment (venv, not conda; git-ignored).
@@ -58,7 +58,7 @@ NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio r
 - Environment: `environment.yml` is a full conda export pinned to Python 3.11 and CUDA 11.8 for linux-64, so it won't install as-is on a Mac.
 - Temperature: `initial_tau=0.05`, frozen by default. Optional `sequence_model` transformer exists but has `num_layers=0` by default.
 - Released checkpoint `passt_roberta.ckpt` (via `scripts/download_checkpoint.sh`): README expects **40.11 mAP@10** on Clotho test.
-- Clotho-only training per README, single A40: stage 1 → **28.20**, stage 2 (distillation) → **29.94** mAP@10. Batch 64, 20 epochs, cosine decay, 1 warm-up epoch.
+- Clotho-only training per README, single A40: stage 1 → **28.20**, stage 2 (distillation) → **29.94** mAP@10. Batch 64, 20 epochs, 1 warm-up epoch, cosine decay ending at epoch 15 (`rampdown_stop=15`, then min_lr 1e-7), seed 409194. Learning rate is updated every step from the fractional epoch.
 - Distillation targets are not shipped. Generate them with `cmd_generate_embeddings` from a trained checkpoint, then train with `distill_from=<model>`, `distill_weight`, `loss_weight`.
 - AudioCaps audio is not publicly downloadable (README says to ask the author; unofficial YouTube scrapers exist). WavCaps has a download script.
 

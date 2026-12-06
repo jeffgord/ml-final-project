@@ -1,0 +1,106 @@
+# Train a model on Clotho v2 with recipe 1 (see docs/implementation-plan.md): salsa's Clotho-only stage 1.
+# Adapted from references/salsa (983b450): experiments/ex_dcase24.py (training_step, update_lr,
+# default_config and the README's stage-1 command), data/data_loader.py (get_train_data_loader).
+#
+#   python -m utils.train --model dual_encoder --name t1_recipe1
+#
+# Saves checkpoints/<name>/best.pt (best validation mAP@10) and checkpoints/<name>/last.pt, as state dicts
+# for utils.evaluate --model NAME --checkpoint PATH.
+import argparse
+import json
+import math
+import os
+import time
+
+import torch
+from torch.utils.data import DataLoader, Dataset
+
+from data.clotho import Clotho
+from models import MODELS
+from utils.evaluate import DEVICE, evaluate
+
+CHECKPOINT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'checkpoints')
+BATCH_SIZE = 64
+EPOCHS = 20
+LR, MIN_LR = 2e-5, 1e-7
+WARMUP_EPOCHS = 1      # linear warm-up from 0
+RAMPDOWN_STOP = 15     # cosine decay from epoch 1 to 15, then MIN_LR (salsa README: rampdown_stop=15)
+TAU = 0.05             # fixed temperature
+
+
+class Captions(Dataset):
+    """One item per caption (5 per clip), as in salsa, so an epoch sees each clip 5 times."""
+
+    def __init__(self, clips):
+        self.clips = clips
+
+    def __len__(self):
+        return 5 * len(self.clips)
+
+    def __getitem__(self, i):
+        audio, length = self.clips.audio(i // 5)
+        return {'audio': audio, 'audio_length': length, 'caption': self.clips.captions[i // 5][i % 5], 'clip': i // 5}
+
+
+def learning_rate(epoch):
+    """epoch is fractional (updated every step, as in salsa)."""
+    if epoch < WARMUP_EPOCHS:
+        return LR * epoch / WARMUP_EPOCHS
+    if epoch < RAMPDOWN_STOP:
+        return MIN_LR + (LR - MIN_LR) * 0.5 * (1 + math.cos(math.pi * (epoch - WARMUP_EPOCHS) / (RAMPDOWN_STOP - WARMUP_EPOCHS)))
+    return MIN_LR
+
+
+def contrastive_loss(scores, clip):
+    """salsa's symmetric loss. scores: (n_audio, n_text) for the batch's pairs. Every caption of the same clip
+    counts as a positive (a batch can hold the same clip twice)."""
+    positive = clip[:, None] == clip[None, :]
+    scores = scores / TAU
+    return -0.5 * (scores.log_softmax(0)[positive].mean() + scores.log_softmax(1)[positive].mean())
+
+
+def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
+    os.makedirs(out_dir, exist_ok=True)
+    model.to(DEVICE)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.0)
+    # No worker processes: on HPC's Python 3.14 they made data loading far slower (see AGENTS.md).
+    loader = DataLoader(Captions(train_clips), BATCH_SIZE, shuffle=True, drop_last=True)
+    best = -1.0
+    for epoch in range(epochs):
+        model.train()
+        start, losses = time.time(), []
+        for step, b in enumerate(loader):
+            for group in optimizer.param_groups:
+                group['lr'] = learning_rate(epoch + step / len(loader))
+            with torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=DEVICE == 'cuda'):
+                audio = model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE))
+                text = model.encode_text(b['caption'])
+                loss = contrastive_loss(model.score(audio, text).float(), b['clip'].to(DEVICE))
+            optimizer.zero_grad(set_to_none=True)
+            loss.backward()
+            optimizer.step()
+            losses.append(loss.item())
+            if step % 50 == 0:
+                print(f'epoch {epoch} step {step}/{len(loader)} loss {loss.item():.4f} '
+                      f'lr {optimizer.param_groups[0]["lr"]:.2e}', flush=True)
+        train_seconds = time.time() - start
+
+        metrics = evaluate(model, val_clips)
+        torch.save(model.state_dict(), os.path.join(out_dir, 'last.pt'))
+        if metrics['mAP@10'] > best:
+            best = metrics['mAP@10']
+            torch.save(model.state_dict(), os.path.join(out_dir, 'best.pt'))
+        print(json.dumps({'epoch': epoch, 'train_loss': sum(losses) / len(losses),
+                          'train_seconds': round(train_seconds), **{f'val_{k}': v for k, v in metrics.items()},
+                          'best_val_mAP@10': best}), flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--model', required=True, choices=list(MODELS))
+    parser.add_argument('--name', required=True, help='run name; checkpoints go to checkpoints/<name>/')
+    parser.add_argument('--seed', type=int, default=409194)  # salsa README's stage-1 seed
+    args = parser.parse_args()
+
+    torch.manual_seed(args.seed)
+    train(MODELS[args.model](), Clotho('train'), Clotho('val'), os.path.join(CHECKPOINT_DIR, args.name))

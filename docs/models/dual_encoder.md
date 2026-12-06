@@ -54,7 +54,19 @@ The first run on a split is slower: it resamples that split's audio to 32 kHz an
 
 ## Training
 
-Not written yet. The recipes are settled (see [the plan](../implementation-plan.md)).
+Recipe 1 (see [the plan](../implementation-plan.md)), from the repo root on HPC:
+
+```bash
+sbatch slurm/train.sbatch dual_encoder t1_recipe1
+```
+
+Follow it with `slurm/latest.sh`: it prints the loss every 50 steps and a JSON line of validation metrics after each epoch. The first run caches the train split's audio. Checkpoints go to `checkpoints/t1_recipe1/` (`best.pt` by val mAP@10, `last.pt`). Then score the test split:
+
+```bash
+python -m utils.evaluate --model dual_encoder --checkpoint checkpoints/t1_recipe1/best.pt --record
+```
+
+Expect about 28 mAP@10 (salsa's Clotho-only stage 1).
 
 ## If something goes wrong
 
