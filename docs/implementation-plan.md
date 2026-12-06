@@ -105,8 +105,8 @@ If we scale up, rerun at least T1–T3 under the new recipe and report them as a
 
 Once T1 scores around 28–30 mAP@10, the pipeline works. Every later model is mostly a new head or encoder on top of it.
 
-- [ ] Set up salsa on NYU HPC and download Clotho v2
-- [ ] Evaluate the released checkpoint and match 40.11 mAP@10
+- [x] Set up salsa on NYU HPC and download Clotho v2
+- [x] Evaluate the released checkpoint and match 40.11 mAP@10 (got 40.08, Dec 5)
 - [ ] Settle the training recipe
 - [ ] Generate the distillation targets from the released checkpoint (if the recipe uses distillation)
 - [ ] Train T1 with the fixed recipe
