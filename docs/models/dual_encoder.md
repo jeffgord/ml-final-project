@@ -46,6 +46,12 @@ For a weights file saved with `torch.save(model.state_dict(), path)`:
 python -m utils.evaluate --model dual_encoder --checkpoint path/to/weights.pt
 ```
 
+Or, without an interactive GPU shell, as a job from the repo root (any `utils.evaluate` arguments work; the output goes to the job log, see `slurm/latest.sh`):
+
+```bash
+sbatch slurm/evaluate.sbatch --model dual_encoder --checkpoint path/to/weights.pt
+```
+
 It scores every test caption against every test clip and prints one line of JSON: mAP@10, R@1, R@5, R@10 and how long encoding and scoring took. Add `--split val` for the validation split.
 
 Add `--record` to append the run as a row to `results.csv` in the repo root (date, git commit, whether there were uncommitted changes, model, checkpoint, split, metrics, timings). Use it for runs you want to keep, then commit the file: it is the source for our results tables. Pull first, since teammates append to the same file.
@@ -63,7 +69,7 @@ sbatch slurm/train.sbatch dual_encoder t1_recipe1
 Follow it with `slurm/latest.sh`: every 50 steps it prints the average loss of those steps and the time into the epoch, and after each epoch one line with train loss, epoch time, validation loss and validation metrics (in %), marked `* new best, saved` when `best.pt` is updated. Validation loss is the training loss on validation batches of 64, without patch dropping or dropout, so it usually sits below the training loss; watch whether it stops falling or rises (overfitting). The checkpoint is still chosen by validation mAP@10, as in salsa. The first run caches the train split's audio. Checkpoints go to `checkpoints/t1_recipe1/` (`best.pt` by val mAP@10, `last.pt`). Then score the test split:
 
 ```bash
-python -m utils.evaluate --model dual_encoder --checkpoint checkpoints/t1_recipe1/best.pt --record
+sbatch slurm/evaluate.sbatch --model dual_encoder --checkpoint checkpoints/t1_recipe1/best.pt --record
 ```
 
 Expect about 28 mAP@10 (salsa's Clotho-only stage 1).
