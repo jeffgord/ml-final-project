@@ -12,9 +12,9 @@ import os
 import time
 
 import torch
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader
 
-from data.clotho import Clotho
+from data.clotho import Clotho, ClothoCaptions
 from models import MODELS
 from utils.evaluate import DEVICE, evaluate
 
@@ -25,20 +25,6 @@ LR, MIN_LR = 2e-5, 1e-7
 WARMUP_EPOCHS = 1      # linear warm-up from 0
 RAMPDOWN_STOP = 15     # cosine decay from epoch 1 to 15, then MIN_LR (salsa README: rampdown_stop=15)
 TAU = 0.05             # fixed temperature
-
-
-class Captions(Dataset):
-    """One item per caption (5 per clip), as in salsa, so an epoch sees each clip 5 times."""
-
-    def __init__(self, clips):
-        self.clips = clips
-
-    def __len__(self):
-        return 5 * len(self.clips)
-
-    def __getitem__(self, i):
-        audio, length = self.clips.audio(i // 5)
-        return {'audio': audio, 'audio_length': length, 'caption': self.clips.captions[i // 5][i % 5], 'clip': i // 5}
 
 
 def learning_rate(epoch):
@@ -81,7 +67,7 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
     model.to(DEVICE)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.0)
     # No worker processes: on HPC's Python 3.14 they made data loading far slower (see AGENTS.md).
-    loader = DataLoader(Captions(train_clips), BATCH_SIZE, shuffle=True, drop_last=True)
+    loader = DataLoader(ClothoCaptions(train_clips), BATCH_SIZE, shuffle=True, drop_last=True)
     best, best_epoch, run_start = -1.0, 0, time.time()
     print(f'{len(loader.dataset)} captions, {len(loader)} steps per epoch, {epochs} epochs, '
           f'checkpoints in {os.path.normpath(out_dir)}', flush=True)
@@ -112,7 +98,7 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
             torch.save(model.state_dict(), os.path.join(out_dir, 'best.pt'))
         print(f'epoch {epoch:2d}/{epochs}  train loss {sum(losses) / len(losses):.3f}  ({minutes(train_seconds)})\n'
               f'  val loss {val_loss(scores):.3f}  mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  '
-              f'R@5 {100 * m["R@5"]:.2f}  R@10 {100 * m["R@10"]:.2f}' + ('\n  * new best, saved' if new_best else ''),
+              f'R@5 {100 * m["R@5"]:.2f}  R@10 {100 * m["R@10"]:.2f}' + ('\n  * new best, saved\n' if new_best else '\n'),
               flush=True)
     print(f'Done in {minutes(time.time() - run_start)}. Best val mAP@10 {100 * best:.2f} at epoch {best_epoch}.', flush=True)
 

@@ -58,3 +58,17 @@ class Clotho(torch.utils.data.Dataset):
         audio, length = self.audio(i)
         return {'audio': audio, 'audio_length': length, 'file': self.files[i], 'idx': i}
 
+
+class ClothoCaptions(torch.utils.data.Dataset):
+    """Training view of a Clotho split: one item per caption, as in salsa (clotho_v2.py), so an epoch sees
+    each clip 5 times. Caption i belongs to clip i // 5."""
+
+    def __init__(self, clips):
+        self.clips = clips
+
+    def __len__(self):
+        return 5 * len(self.clips)
+
+    def __getitem__(self, i):
+        audio, length = self.clips.audio(i // 5)
+        return {'audio': audio, 'audio_length': length, 'caption': self.clips.captions[i // 5][i % 5], 'clip': i // 5}
