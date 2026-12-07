@@ -8,6 +8,7 @@ import datetime
 import json
 import os
 import subprocess
+import sys
 import time
 
 import torch
@@ -19,6 +20,7 @@ from models import MODELS, load_model, load_salsa
 
 RESULTS_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results.csv')
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+SHOW_PROGRESS = sys.stderr.isatty()  # progress bars only in an interactive shell, not in job logs
 
 
 def autocast():
@@ -30,7 +32,7 @@ def encode_clips(model, clips, batch_size):
     model.eval()
     out = []
     # No worker processes: reading from the HDF cache is fast, and on Python 3.14 workers made encoding ~35x slower.
-    for b in tqdm(DataLoader(clips, batch_size), desc='audio'):
+    for b in tqdm(DataLoader(clips, batch_size), desc='audio', disable=not SHOW_PROGRESS):
         with autocast():
             out.append(model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE)).float())
     return torch.cat(out)
@@ -40,7 +42,7 @@ def encode_clips(model, clips, batch_size):
 def encode_captions(model, captions, batch_size):
     model.eval()
     out = []
-    for i in tqdm(range(0, len(captions), batch_size), desc='text'):
+    for i in tqdm(range(0, len(captions), batch_size), desc='text', disable=not SHOW_PROGRESS):
         with autocast():
             out.append(model.encode_text(captions[i:i + batch_size]).float())
     return torch.cat(out)

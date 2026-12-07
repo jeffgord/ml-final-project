@@ -4,11 +4,20 @@
 import pickle
 import string
 
+import huggingface_hub
 import torch
 import torch.nn as nn
+import transformers
 from transformers import AutoModel, AutoTokenizer
 
 from models.passt import PRETRAINED_DIR, PaSST, SAMPLE_RATE
+
+# Keep job logs readable: hide Hugging Face progress bars, Hub notices and RoBERTa's load report
+# (it only lists the unused lm_head keys, which is expected; see AGENTS.md). Errors still show.
+transformers.logging.set_verbosity_error()
+transformers.logging.disable_progress_bar()
+huggingface_hub.utils.logging.set_verbosity_error()
+huggingface_hub.utils.disable_progress_bars()
 
 WINDOW_SECONDS = 10
 PUNCTUATION = str.maketrans('', '', string.punctuation)

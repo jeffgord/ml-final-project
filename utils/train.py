@@ -7,7 +7,6 @@
 # Saves checkpoints/<name>/best.pt (best validation mAP@10) and checkpoints/<name>/last.pt, as state dicts
 # for utils.evaluate --model NAME --checkpoint PATH.
 import argparse
-import json
 import math
 import os
 import time
@@ -59,19 +58,25 @@ def contrastive_loss(scores, clip):
     return -0.5 * (scores.log_softmax(0)[positive].mean() + scores.log_softmax(1)[positive].mean())
 
 
+def minutes(seconds):
+    return f'{int(seconds // 60)}m{int(seconds % 60):02d}s'
+
+
 def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
     os.makedirs(out_dir, exist_ok=True)
     model.to(DEVICE)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.0)
     # No worker processes: on HPC's Python 3.14 they made data loading far slower (see AGENTS.md).
     loader = DataLoader(Captions(train_clips), BATCH_SIZE, shuffle=True, drop_last=True)
-    best = -1.0
-    for epoch in range(epochs):
+    best, best_epoch, run_start = -1.0, 0, time.time()
+    print(f'{len(loader.dataset)} captions, {len(loader)} steps per epoch, {epochs} epochs, '
+          f'checkpoints in {os.path.normpath(out_dir)}', flush=True)
+    for epoch in range(1, epochs + 1):
         model.train()
         start, losses = time.time(), []
         for step, b in enumerate(loader):
             for group in optimizer.param_groups:
-                group['lr'] = learning_rate(epoch + step / len(loader))
+                group['lr'] = learning_rate(epoch - 1 + step / len(loader))
             with torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=DEVICE == 'cuda'):
                 audio = model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE))
                 text = model.encode_text(b['caption'])
@@ -80,19 +85,21 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
             loss.backward()
             optimizer.step()
             losses.append(loss.item())
-            if step % 50 == 0:
-                print(f'epoch {epoch} step {step}/{len(loader)} loss {loss.item():.4f} '
-                      f'lr {optimizer.param_groups[0]["lr"]:.2e}', flush=True)
+            if (step + 1) % 50 == 0:
+                print(f'  epoch {epoch:2d}  step {step + 1:3d}/{len(loader)}  loss {sum(losses[-50:]) / 50:.3f}  '
+                      f'lr {optimizer.param_groups[0]["lr"]:.1e}  {minutes(time.time() - start)}', flush=True)
         train_seconds = time.time() - start
 
-        metrics = evaluate(model, val_clips)
+        m = evaluate(model, val_clips)
         torch.save(model.state_dict(), os.path.join(out_dir, 'last.pt'))
-        if metrics['mAP@10'] > best:
-            best = metrics['mAP@10']
+        new_best = m['mAP@10'] > best
+        if new_best:
+            best, best_epoch = m['mAP@10'], epoch
             torch.save(model.state_dict(), os.path.join(out_dir, 'best.pt'))
-        print(json.dumps({'epoch': epoch, 'train_loss': sum(losses) / len(losses),
-                          'train_seconds': round(train_seconds), **{f'val_{k}': v for k, v in metrics.items()},
-                          'best_val_mAP@10': best}), flush=True)
+        print(f'epoch {epoch:2d}/{epochs}  train loss {sum(losses) / len(losses):.3f}  ({minutes(train_seconds)})  |  '
+              f'val mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  R@5 {100 * m["R@5"]:.2f}  '
+              f'R@10 {100 * m["R@10"]:.2f}' + ('  * new best, saved' if new_best else ''), flush=True)
+    print(f'Done in {minutes(time.time() - run_start)}. Best val mAP@10 {100 * best:.2f} at epoch {best_epoch}.', flush=True)
 
 
 if __name__ == '__main__':
