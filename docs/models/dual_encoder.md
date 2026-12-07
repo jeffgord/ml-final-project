@@ -60,7 +60,7 @@ Recipe 1 (see [the plan](../implementation-plan.md)), from the repo root on HPC:
 sbatch slurm/train.sbatch dual_encoder t1_recipe1
 ```
 
-Follow it with `slurm/latest.sh`: every 50 steps it prints the average loss of those steps and the time into the epoch, and after each epoch one line with train loss, epoch time and validation metrics (in %), marked `* new best, saved` when `best.pt` is updated. The first run caches the train split's audio. Checkpoints go to `checkpoints/t1_recipe1/` (`best.pt` by val mAP@10, `last.pt`). Then score the test split:
+Follow it with `slurm/latest.sh`: every 50 steps it prints the average loss of those steps and the time into the epoch, and after each epoch one line with train loss, epoch time, validation loss and validation metrics (in %), marked `* new best, saved` when `best.pt` is updated. Validation loss is the training loss on validation batches of 64, without patch dropping or dropout, so it usually sits below the training loss; watch whether it stops falling or rises (overfitting). The checkpoint is still chosen by validation mAP@10, as in salsa. The first run caches the train split's audio. Checkpoints go to `checkpoints/t1_recipe1/` (`best.pt` by val mAP@10, `last.pt`). Then score the test split:
 
 ```bash
 python -m utils.evaluate --model dual_encoder --checkpoint checkpoints/t1_recipe1/best.pt --record

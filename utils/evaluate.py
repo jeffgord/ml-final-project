@@ -62,9 +62,10 @@ def retrieval_metrics(scores, target):
 
 
 @torch.no_grad()
-def evaluate(model, clips, batch_size=32):
+def evaluate(model, clips, batch_size=32, return_scores=False):
     """Scores every caption against every clip. Also times encoding and scoring separately, since
-    cross-attention models cannot precompute a single vector per clip."""
+    cross-attention models cannot precompute a single vector per clip. With return_scores, also returns the
+    (n_captions, n_clips) score matrix (caption k belongs to clip k // 5)."""
     start = time.time()
     audio = encode_clips(model, clips, batch_size)
     text = encode_captions(model, [c for cs in clips.captions for c in cs], batch_size)
@@ -76,7 +77,7 @@ def evaluate(model, clips, batch_size=32):
     metrics = retrieval_metrics(scores, target)
     metrics['encode_seconds'] = round(encoded - start, 1)
     metrics['score_seconds'] = round(time.time() - encoded, 1)
-    return metrics
+    return (metrics, scores) if return_scores else metrics
 
 
 def record(row):

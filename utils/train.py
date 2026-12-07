@@ -58,6 +58,20 @@ def contrastive_loss(scores, clip):
     return -0.5 * (scores.log_softmax(0)[positive].mean() + scores.log_softmax(1)[positive].mean())
 
 
+def val_loss(scores):
+    """The training loss on validation, from evaluate's (n_captions, n_clips) scores: captions in shuffled
+    batches of BATCH_SIZE with their clips, as in training (salsa logs the same, with batches of 32). The
+    shuffle is fixed so epochs are comparable. Runs in eval mode (no patch dropping or dropout), so it is
+    usually below the training loss: compare trends."""
+    order = torch.randperm(len(scores), generator=torch.Generator().manual_seed(0))
+    losses = []
+    for i in range(0, len(order) - BATCH_SIZE + 1, BATCH_SIZE):
+        captions = order[i:i + BATCH_SIZE]
+        clips = captions // 5
+        losses.append(contrastive_loss(scores[captions][:, clips].T, clips).item())
+    return sum(losses) / len(losses)
+
+
 def minutes(seconds):
     return f'{int(seconds // 60)}m{int(seconds % 60):02d}s'
 
@@ -90,14 +104,14 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
                       f'lr {optimizer.param_groups[0]["lr"]:.1e}  {minutes(time.time() - start)}', flush=True)
         train_seconds = time.time() - start
 
-        m = evaluate(model, val_clips)
+        m, scores = evaluate(model, val_clips, return_scores=True)
         torch.save(model.state_dict(), os.path.join(out_dir, 'last.pt'))
         new_best = m['mAP@10'] > best
         if new_best:
             best, best_epoch = m['mAP@10'], epoch
             torch.save(model.state_dict(), os.path.join(out_dir, 'best.pt'))
         print(f'epoch {epoch:2d}/{epochs}  train loss {sum(losses) / len(losses):.3f}  ({minutes(train_seconds)})  |  '
-              f'val mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  R@5 {100 * m["R@5"]:.2f}  '
+              f'val loss {val_loss(scores):.3f}  mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  R@5 {100 * m["R@5"]:.2f}  '
               f'R@10 {100 * m["R@10"]:.2f}' + ('  * new best, saved' if new_best else ''), flush=True)
     print(f'Done in {minutes(time.time() - run_start)}. Best val mAP@10 {100 * best:.2f} at epoch {best_epoch}.', flush=True)
 
