@@ -110,9 +110,10 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
         if new_best:
             best, best_epoch = m['mAP@10'], epoch
             torch.save(model.state_dict(), os.path.join(out_dir, 'best.pt'))
-        print(f'epoch {epoch:2d}/{epochs}  train loss {sum(losses) / len(losses):.3f}  ({minutes(train_seconds)})  |  '
-              f'val loss {val_loss(scores):.3f}  mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  R@5 {100 * m["R@5"]:.2f}  '
-              f'R@10 {100 * m["R@10"]:.2f}' + ('  * new best, saved' if new_best else ''), flush=True)
+        print(f'epoch {epoch:2d}/{epochs}  train loss {sum(losses) / len(losses):.3f}  ({minutes(train_seconds)})\n'
+              f'  val loss {val_loss(scores):.3f}  mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  '
+              f'R@5 {100 * m["R@5"]:.2f}  R@10 {100 * m["R@10"]:.2f}' + ('\n  * new best, saved' if new_best else ''),
+              flush=True)
     print(f'Done in {minutes(time.time() - run_start)}. Best val mAP@10 {100 * best:.2f} at epoch {best_epoch}.', flush=True)
 
 
