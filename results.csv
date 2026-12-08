@@ -1,3 +1,4 @@
 date,commit,uncommitted_changes,model,run,recipe,checkpoint,split,mAP@10,R@1,R@5,R@10,encode_seconds,score_seconds
 2026-12-05T16:42:46,cafa907,False,salsa_released,,,checkpoints/passt_roberta.ckpt,test,0.4008390009403229,0.27636364102363586,0.569952130317688,0.7044976353645325,179.0,0.1
 2026-12-06T17:20:59,b920d10,False,salsa_released,,,checkpoints/passt_roberta.ckpt,test,0.4008390009403229,0.27636364102363586,0.569952130317688,0.7044976353645325,7.4,0.4
+2026-12-06T22:07:29,d864347,False,dual_encoder,t1_recipe1,1,checkpoints/t1_recipe1/best.pt,test,0.3042907416820526,0.18449760973453522,0.45913875102996826,0.6042105555534363,12.7,0.4
