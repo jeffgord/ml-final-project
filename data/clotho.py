@@ -11,7 +11,10 @@ from tqdm import tqdm
 
 from models.passt import SAMPLE_RATE
 
-DATA_DIR = os.path.dirname(os.path.abspath(__file__))  # data/download_clotho.sh puts clotho_v2/ here
+# Jeff's copy on NYU Torch, shared read-only with the team (docs/setup.md), so teammates don't download Clotho.
+# Used wherever it is readable; elsewhere (e.g. a laptop) the repo's own data/, filled by data/download_clotho.sh.
+SHARED_DATA_DIR = '/scratch/jg5837/ml-final-project/data'
+DATA_DIR = SHARED_DATA_DIR if os.path.isdir(SHARED_DATA_DIR) else os.path.dirname(os.path.abspath(__file__))
 SPLITS = {'train': 'development', 'val': 'validation', 'test': 'evaluation'}
 CLIP_SECONDS = 30  # every clip is zero-padded to 30 s (Clotho clips are 15-30 s)
 
@@ -19,7 +22,7 @@ CLIP_SECONDS = 30  # every clip is zero-padded to 30 s (Clotho clips are 15-30 s
 class Clotho(torch.utils.data.Dataset):
     """One item per clip. Each clip has 5 captions.
 
-    Audio is decoded and resampled to 32 kHz once, then cached in data/clotho_v2_<split>_32k.hdf.
+    Audio is decoded and resampled to 32 kHz once, then cached in <DATA_DIR>/clotho_v2_<split>_32k.hdf.
     """
 
     def __init__(self, split, data_dir=DATA_DIR):

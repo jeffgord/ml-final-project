@@ -12,7 +12,8 @@
 singularity exec --overlay conda-overlay.ext3:ro /share/apps/images/cuda12.8.1-cudnn9.8.0-ubuntu24.04.2.sif /bin/bash -c "
   source /ext3/env.sh
   set -e
-  data/download_clotho.sh
+  # skip Clotho when the team's shared copy (SHARED_DATA_DIR in data/clotho.py) is complete; LICENSE is fetched last
+  [ -r /scratch/jg5837/ml-final-project/data/clotho_v2/LICENSE ] || data/download_clotho.sh
   checkpoints/download_salsa.sh
   python -c 'from models import DualEncoder; DualEncoder()'
   echo 'All downloads finished.'
