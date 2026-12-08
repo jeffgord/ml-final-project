@@ -1,10 +1,12 @@
 import torch
 
-from models.dual_encoder import DualEncoder, load_salsa_checkpoint
+from models.calvet import CalvetWindows
+from models.primus import Primus, load_salsa_checkpoint
 
 # name -> model class; add each new model here.
 MODELS = {
-    'dual_encoder': DualEncoder,
+    'primus': Primus,
+    'calvet_windows': CalvetWindows,
 }
 
 
@@ -16,7 +18,7 @@ def load_model(name, path):
 
 
 def load_salsa(path):
-    """salsa's released passt_roberta.ckpt, as a DualEncoder."""
-    model = DualEncoder()
+    """salsa's released passt_roberta.ckpt, as Primus (T1's architecture)."""
+    model = Primus()
     load_salsa_checkpoint(model, path)
     return model

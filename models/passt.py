@@ -121,6 +121,7 @@ class PaSST(nn.Module):
     def load_pretrained(self):
         state = torch.hub.load_state_dict_from_url(WEIGHTS_URL, model_dir=PRETRAINED_DIR, map_location='cpu')
         self.load_state_dict(state)
+        return self
 
     def forward(self, audio):
         with torch.no_grad():

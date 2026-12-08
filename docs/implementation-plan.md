@@ -61,15 +61,15 @@ Open question: after PaSST's transformer layers, each frequency row has mixed in
 
 We fix this list now and train it in priority order. T1–T3 alone answer the main question; the rest are added if time allows.
 
-| # | Encoder | Head | Audio tokens | Priority |
-| --- | --- | --- | --- | --- |
-| T1 | PaSST | Dual encoder | Pooled to one vector | Core |
-| T2 | PaSST | Cross-attention | ≤3 window tokens (Calvet & Torre) | Core |
-| T3 | PaSST | Cross-attention | 4 freq × 1/s | Core |
-| T4 | fPaSST | Dual encoder | Pooled to one vector | Second |
-| T5 | fPaSST | Cross-attention | 1/s | Second |
-| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch |
-| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch |
+| # | Encoder | Head | Audio tokens | Priority | Code |
+| --- | --- | --- | --- | --- | --- |
+| T1 | PaSST | Dual encoder | Pooled to one vector | Core | [models/primus.py](../models/primus.py) |
+| T2 | PaSST | Cross-attention | ≤3 window tokens (Calvet & Torre) | Core | [models/calvet.py](../models/calvet.py) |
+| T3 | PaSST | Cross-attention | 4 freq × 1/s | Core | not written |
+| T4 | fPaSST | Dual encoder | Pooled to one vector | Second | not written |
+| T5 | fPaSST | Cross-attention | 1/s | Second | not written |
+| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch | not written |
+| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch | not written |
 
 Each encoder gets a dual-encoder version. Without it, we couldn't tell whether a better score comes from the encoder or from cross-attention.
 
@@ -96,6 +96,7 @@ Only after the core models are done.
 **Hyperparameter sweeps, on T3 only:**
 
 - Number of cross-attention layers and heads
+- Head type: Calvet & Torre's bare head (one attention layer followed by linear maps, no residual, layer norm or feed-forward; `CalvetHead`) vs. a full transformer layer (residual connections, layer norm, feed-forward block). Their head's back-to-back linear layers add parameters but no expressive power, so this tests whether a standard layer does better with fine tokens.
 - How word-level scores are combined into one caption score (mean, max, weighted)
 - Token rate: 0.5, 1 or 2 per second
 - Frequency rows: 1, 2, 4 or 8

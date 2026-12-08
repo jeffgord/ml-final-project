@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs utils/evaluate.py on a GPU. Submit from the repo root; all arguments go to utils.evaluate:
-#   sbatch slurm/evaluate.sbatch --model dual_encoder --checkpoint checkpoints/t1_recipe1/best.pt --record
+#   sbatch slurm/evaluate.sbatch --model primus --checkpoint checkpoints/t1_recipe1/best.pt --record
 #   sbatch slurm/evaluate.sbatch --salsa-checkpoint checkpoints/passt_roberta.ckpt
 #SBATCH --job-name=evaluate
 #SBATCH --account=torch_pr_1469_general

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Trains one model with recipe 1. Submit from the repo root:
-#   sbatch slurm/train.sbatch dual_encoder t1_recipe1
+#   sbatch slurm/train.sbatch primus t1_recipe1
 # (model name, run name). Checkpoints go to checkpoints/<run name>/.
 #SBATCH --job-name=train
 #SBATCH --account=torch_pr_1469_general

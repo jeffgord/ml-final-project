@@ -2,7 +2,7 @@
 # Adapted from references/salsa (983b450): experiments/ex_dcase24.py (training_step, update_lr,
 # default_config and the README's stage-1 command), data/data_loader.py (get_train_data_loader).
 #
-#   python -m utils.train --model dual_encoder --name t1_recipe1
+#   python -m utils.train --model primus --name t1_recipe1
 #
 # Saves checkpoints/<name>/best.pt (best validation mAP@10) and checkpoints/<name>/last.pt, as state dicts
 # for utils.evaluate --model NAME --checkpoint PATH. Next to them (small, committed to git): run.json (model,

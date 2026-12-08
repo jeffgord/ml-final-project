@@ -1,6 +1,6 @@
 # Evaluate a model on Clotho v2 (test split by default). With --record, the run is appended to results.csv.
 #
-#   python -m utils.evaluate --model dual_encoder --checkpoint weights.pt
+#   python -m utils.evaluate --model primus --checkpoint weights.pt
 #   python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt
 import argparse
 import csv
