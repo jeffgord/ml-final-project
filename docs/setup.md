@@ -125,17 +125,17 @@ data/download_clotho.sh
 
 This downloads from [Zenodo record 4783391](https://zenodo.org/records/4783391) into `data/clotho_v2/` (audio in `development/`, `validation/`, `evaluation/`, plus the caption CSVs). It is safe to rerun if a download breaks.
 
-**On Torch, teammates don't need their own copy.** `data/clotho.py` reads Jeff's copy at `/scratch/jg5837/ml-final-project/data` (`SHARED_DATA_DIR`) whenever that folder is visible to you, including the 32 kHz caches, and only falls back to your own `data/` otherwise. To check you have access, run `ls /scratch/jg5837/ml-final-project/data/clotho_v2` on a login node: you should see the caption CSVs and the three audio folders. If you get "Permission denied", ask Jeff to share it with you.
+**On Torch, teammates don't need their own copy.** `data/clotho.py` reads Jeff's copy at `/scratch/jg5837/ml-final-project/data` (`SHARED_DATA_DIR`) whenever that folder is visible to you, including the 32 kHz caches, and only falls back to your own `data/` otherwise. To check you have access, run `ls /scratch/jg5837/ml-final-project/data/clotho_v2` on a login node: you should see the caption CSVs and the three audio folders. If you get "Permission denied", the sharing below hasn't been done (or was undone); tell Jeff.
 
-Sharing it (Jeff, once per teammate, on a login node). These are NFSv4 ACLs, as in NYU's [Sharing Data on HPC](https://services.rt.nyu.edu/docs/hpc/storage/sharing_data_on_hpc/). The first two lines let the teammate get into the folders on the way; the last gives read-only access to everything under `data/`, including files added later:
+How it is shared (Jeff ran this once on a login node). These are NFSv4 ACLs, as in NYU's [Sharing Data on HPC](https://services.rt.nyu.edu/docs/hpc/storage/sharing_data_on_hpc/), for every Torch user (`EVERYONE@`), so teammates need no setup. The first two lines let anyone pass through the parent folders (`x`) without listing them; the last gives read-only access to everything under `data/`, including files added later:
 
 ```bash
-nfs4_setfacl -a "A::NETID:RX" /scratch/jg5837
-nfs4_setfacl -a "A::NETID:RX" /scratch/jg5837/ml-final-project
-nfs4_setfacl -R -a "A:df:NETID:RX" /scratch/jg5837/ml-final-project/data
+nfs4_setfacl -a "A::EVERYONE@:x" /scratch/jg5837
+nfs4_setfacl -a "A::EVERYONE@:x" /scratch/jg5837/ml-final-project
+nfs4_setfacl -R -a "A:df:EVERYONE@:RX" /scratch/jg5837/ml-final-project/data
 ```
 
-Replace `NETID` with the teammate's NetID. `nfs4_getfacl /scratch/jg5837/ml-final-project/data` shows who has access. Scratch deletes files that haven't been read for 60 days, which normal use prevents.
+`nfs4_getfacl /scratch/jg5837/ml-final-project/data` shows the access list. Scratch deletes files that haven't been read for 60 days, which normal use prevents.
 
 ## Pretrained weights
 
