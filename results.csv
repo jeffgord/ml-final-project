@@ -1,3 +1,3 @@
-date,commit,uncommitted_changes,model,checkpoint,split,mAP@10,R@1,R@5,R@10,encode_seconds,score_seconds
-2026-12-05T16:42:46,cafa907,False,salsa_released,checkpoints/passt_roberta.ckpt,test,0.4008390009403229,0.27636364102363586,0.569952130317688,0.7044976353645325,179.0,0.1
-2026-12-06T17:20:59,b920d10,False,salsa_released,checkpoints/passt_roberta.ckpt,test,0.4008390009403229,0.27636364102363586,0.569952130317688,0.7044976353645325,7.4,0.4
+date,commit,uncommitted_changes,model,run,recipe,checkpoint,split,mAP@10,R@1,R@5,R@10,encode_seconds,score_seconds
+2026-12-05T16:42:46,cafa907,False,salsa_released,,,checkpoints/passt_roberta.ckpt,test,0.4008390009403229,0.27636364102363586,0.569952130317688,0.7044976353645325,179.0,0.1
+2026-12-06T17:20:59,b920d10,False,salsa_released,,,checkpoints/passt_roberta.ckpt,test,0.4008390009403229,0.27636364102363586,0.569952130317688,0.7044976353645325,7.4,0.4

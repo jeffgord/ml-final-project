@@ -5,8 +5,13 @@
 #   python -m utils.train --model dual_encoder --name t1_recipe1
 #
 # Saves checkpoints/<name>/best.pt (best validation mAP@10) and checkpoints/<name>/last.pt, as state dicts
-# for utils.evaluate --model NAME --checkpoint PATH.
+# for utils.evaluate --model NAME --checkpoint PATH. Next to them (small, committed to git): run.json (model,
+# recipe, seed, commit, settings; utils.evaluate --record copies run and recipe into results.csv) and
+# history.csv (one row per epoch: losses, validation metrics, learning rate, time), written as training goes.
 import argparse
+import csv
+import datetime
+import json
 import math
 import os
 import time
@@ -16,9 +21,10 @@ from torch.utils.data import DataLoader
 
 from data.clotho import Clotho, ClothoCaptions
 from models import MODELS
-from utils.evaluate import DEVICE, evaluate
+from utils.evaluate import DEVICE, evaluate, git_state
 
 CHECKPOINT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'checkpoints')
+RECIPE = 1             # training recipe, see docs/implementation-plan.md
 BATCH_SIZE = 64
 EPOCHS = 20
 LR, MIN_LR = 2e-5, 1e-7
@@ -64,6 +70,7 @@ def minutes(seconds):
 
 def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
     os.makedirs(out_dir, exist_ok=True)
+    history = os.path.join(out_dir, 'history.csv')
     model.to(DEVICE)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.0)
     # No worker processes: on HPC's Python 3.14 they made data loading far slower (see AGENTS.md).
@@ -96,8 +103,16 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
         if new_best:
             best, best_epoch = m['mAP@10'], epoch
             torch.save(model.state_dict(), os.path.join(out_dir, 'best.pt'))
-        print(f'epoch {epoch:2d}/{epochs}  train loss {sum(losses) / len(losses):.3f}  ({minutes(train_seconds)})\n'
-              f'  val loss {val_loss(scores):.3f}  mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  '
+        row = {'epoch': epoch, 'train_loss': sum(losses) / len(losses), 'val_loss': val_loss(scores),
+               **{k: m[k] for k in ['mAP@10', 'R@1', 'R@5', 'R@10']},
+               'lr_end': optimizer.param_groups[0]['lr'], 'train_seconds': round(train_seconds, 1), 'best': new_best}
+        with open(history, 'w' if epoch == 1 else 'a', newline='') as f:  # a rerun under the same name starts over
+            writer = csv.DictWriter(f, fieldnames=list(row))
+            if epoch == 1:
+                writer.writeheader()
+            writer.writerow(row)
+        print(f'epoch {epoch:2d}/{epochs}  train loss {row["train_loss"]:.3f}  ({minutes(train_seconds)})\n'
+              f'  val loss {row["val_loss"]:.3f}  mAP@10 {100 * m["mAP@10"]:.2f}  R@1 {100 * m["R@1"]:.2f}  '
               f'R@5 {100 * m["R@5"]:.2f}  R@10 {100 * m["R@10"]:.2f}' + ('\n  * new best, saved\n' if new_best else '\n'),
               flush=True)
     print(f'Done in {minutes(time.time() - run_start)}. Best val mAP@10 {100 * best:.2f} at epoch {best_epoch}.', flush=True)
@@ -111,4 +126,13 @@ if __name__ == '__main__':
     args = parser.parse_args()
 
     torch.manual_seed(args.seed)
-    train(MODELS[args.model](), Clotho('train'), Clotho('val'), os.path.join(CHECKPOINT_DIR, args.name))
+    out_dir = os.path.join(CHECKPOINT_DIR, args.name)
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, 'run.json'), 'w') as f:
+        json.dump({'run': args.name, 'model': args.model, 'recipe': RECIPE, 'seed': args.seed,
+                   'started': datetime.datetime.now().isoformat(timespec='seconds'), **git_state(),
+                   'slurm_job': os.environ.get('SLURM_JOB_ID'),
+                   'settings': {'batch_size': BATCH_SIZE, 'epochs': EPOCHS, 'lr': LR, 'min_lr': MIN_LR,
+                                'warmup_epochs': WARMUP_EPOCHS, 'rampdown_stop': RAMPDOWN_STOP, 'tau': TAU}},
+                  f, indent=2)
+    train(MODELS[args.model](), Clotho('train'), Clotho('val'), out_dir)

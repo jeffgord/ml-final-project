@@ -112,7 +112,7 @@ Once recipe 1's T1 scores about 28 mAP@10, the training code works. Every later 
 - [x] Settle both training recipes (Dec 6)
 - [x] Speed up audio encoding (data-loader workers were the cause; 224 s → 6.2 s, Dec 6)
 - [x] Write the recipe-1 training script (`utils/train.py`, Dec 6)
-- [ ] Train T1 with recipe 1 and check it reaches about 28 mAP@10 (salsa's Clotho-only stage 1)
+- [x] Train T1 with recipe 1 and check it reaches about 28 mAP@10 (salsa's Clotho-only stage 1): test 30.43, best val 29.94 at the 19th of 20 epochs (Dec 6)
 - [ ] Write the pooling module and cross-attention head, then train T2 and T3
 
 Deadline: Dec 15. Open question: who owns which models.

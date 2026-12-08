@@ -80,14 +80,27 @@ def evaluate(model, clips, batch_size=32, return_scores=False):
     return (metrics, scores) if return_scores else metrics
 
 
+def git_state():
+    """The current commit and whether tracked files have uncommitted changes, so numbers trace back to code."""
+    git = lambda *a: subprocess.run(['git', *a], capture_output=True, text=True,
+                                    cwd=os.path.dirname(RESULTS_CSV)).stdout.strip()
+    return {'commit': git('rev-parse', '--short', 'HEAD'),
+            'uncommitted_changes': bool(git('status', '--porcelain', '--untracked-files=no'))}
+
+
+def training_run(checkpoint):
+    """Run name and recipe from the run.json that utils.train writes next to its checkpoints (blank otherwise)."""
+    path = os.path.join(os.path.dirname(checkpoint), 'run.json')
+    if not os.path.exists(path):
+        return {'run': '', 'recipe': ''}
+    with open(path) as f:
+        run = json.load(f)
+    return {'run': run['run'], 'recipe': run['recipe']}
+
+
 def record(row):
-    """Appends one evaluation to results.csv, with the git commit so every number traces back to its code."""
-    repo = os.path.dirname(RESULTS_CSV)
-    git = lambda *a: subprocess.run(['git', *a], capture_output=True, text=True, cwd=repo).stdout.strip()
-    row = {'date': datetime.datetime.now().isoformat(timespec='seconds'),
-           'commit': git('rev-parse', '--short', 'HEAD'),
-           'uncommitted_changes': bool(git('status', '--porcelain', '--untracked-files=no')),
-           **row}
+    """Appends one evaluation to results.csv."""
+    row = {'date': datetime.datetime.now().isoformat(timespec='seconds'), **git_state(), **row}
     new = not os.path.exists(RESULTS_CSV)
     with open(RESULTS_CSV, 'a', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=list(row))
@@ -113,5 +126,6 @@ if __name__ == '__main__':
     metrics = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size)
     print(json.dumps(metrics))
     if args.record:
-        record({'model': args.model or 'salsa_released', 'checkpoint': args.checkpoint or args.salsa_checkpoint,
+        checkpoint = args.checkpoint or args.salsa_checkpoint
+        record({'model': args.model or 'salsa_released', **training_run(checkpoint), 'checkpoint': checkpoint,
                 'split': args.split, **metrics})
