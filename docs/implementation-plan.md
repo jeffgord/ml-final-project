@@ -61,15 +61,15 @@ Open question: after PaSST's transformer layers, each frequency row has mixed in
 
 We fix this list now and train it in priority order. T1–T3 alone answer the main question; the rest are added if time allows.
 
-| # | Encoder | Head | Audio tokens | Priority | Code |
-| --- | --- | --- | --- | --- | --- |
-| T1 | PaSST | Dual encoder | Pooled to one vector | Core | [models/primus.py](../models/primus.py) |
-| T2 | PaSST | Cross-attention | ≤3 window tokens (Calvet & Torre) | Core | [models/calvet.py](../models/calvet.py) |
-| T3 | PaSST | Cross-attention | 4 freq × 1/s | Core | not written |
-| T4 | fPaSST | Dual encoder | Pooled to one vector | Second | not written |
-| T5 | fPaSST | Cross-attention | 1/s | Second | not written |
-| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch | not written |
-| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch | not written |
+| # | Encoder | Head | Audio tokens | Priority | Owner | Code |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | PaSST | Dual encoder | Pooled to one vector | Core | Jeff | [models/primus.py](../models/primus.py) |
+| T2 | PaSST | Cross-attention | ≤3 window tokens (Calvet & Torre) | Core | Jeff | [models/calvet.py](../models/calvet.py) |
+| T3 | PaSST | Cross-attention | 4 freq × 1/s | Core | Jeff | not written |
+| T4 | fPaSST | Dual encoder | Pooled to one vector | Second | Gopika | not written |
+| T5 | fPaSST | Cross-attention | 1/s | Second | Gopika | not written |
+| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch | Leo | not written |
+| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch | Leo | not written |
 
 Each encoder gets a dual-encoder version. Without it, we couldn't tell whether a better score comes from the encoder or from cross-attention.
 
@@ -116,6 +116,6 @@ Once recipe 1's T1 scores about 28 mAP@10, the training code works. Every later 
 - [x] Train T1 with recipe 1 and check it reaches about 28 mAP@10 (salsa's Clotho-only stage 1): test 30.43, best val 29.94 at the 19th of 20 epochs (Dec 6)
 - [ ] Write the pooling module and cross-attention head, then train T2 and T3
 
-Deadline: Dec 15. Open question: who owns which models.
+Deadline: Dec 15.
 
 We should expect that cross-attention may not beat the dual encoder. Calvet & Torre's best single model was their dual encoder (41.66 mAP@10). The project guide says we are graded on design and analysis, not on beating SOTA, so a negative result is fine if we can explain it.
