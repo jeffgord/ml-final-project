@@ -16,5 +16,6 @@ singularity exec --overlay conda-overlay.ext3:ro /share/apps/images/cuda12.8.1-c
   [ -r /scratch/jg5837/ml-final-project/data/clotho_v2/LICENSE ] || data/download_clotho.sh
   checkpoints/download_salsa.sh
   python -c 'from models import Primus; Primus()'
+  python -c 'from models.fpasst import FPaSST; FPaSST().load_pretrained()'
   echo 'All downloads finished.'
 "

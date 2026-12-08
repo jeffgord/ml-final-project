@@ -1,0 +1,29 @@
+# fPaSST models (T4 dual encoder, T5 cross-attention)
+
+Encoder: [models/fpasst.py](../../models/fpasst.py), ported from [fschmid56/PretrainedSED](https://github.com/fschmid56/PretrainedSED) (`1aa47e4`, MIT) with the AudioSet-strong checkpoint `fpasst_strong_1.pt` (downloads to `checkpoints/pretrained/`; `slurm/download.sbatch` fetches it).
+
+- **Input:** 10 s windows of our 32 kHz Clotho audio, resampled to 16 kHz inside `forward` (fPaSST was trained at 16 kHz). Mel front end as upstream: 128 mels, hop 160, n_fft 512, fmin/fmax jitter in training (fmax 7 kHz ± 1 kHz).
+- **Output:** `(clip_embedding, tokens)`, tokens `(B, 250, 768)` (40 ms each). `clip_embedding` is the mean of the frame tokens, not CLS/dist: upstream drops CLS/dist and its weak head reads the frame mean, so CLS/dist weren't trained in the strong stage.
+- **Regularisation:** fmin/fmax jitter only. No frame patchout (`FPaSSTWrapper` sets 0). PretrainedSED's own fine-tuning uses mixup/wavmix, which we never use (it breaks timing captions).
+
+## T4: `fpasst_dual` ([models/fpasst_dual.py](../../models/fpasst_dual.py))
+
+`DualEncoder(FPaSST())`: identical to T1 except the audio encoder.
+
+## T5: `calvet_fpasst` ([models/calvet_fpasst.py](../../models/calvet_fpasst.py))
+
+T2's `CalvetHead` on fine tokens: per window, 250 frames average-pooled to 10 (exactly 25 frames each), 3 windows joined (30 tokens), plus the shared clip-level time encoding from [models/fine_tokens.py](../../models/fine_tokens.py) (fixed sinusoid × `TIME_ENCODING_SCALE`, a guess still to agree with T3). Seconds past the end of the audio are masked (`second_mask`).
+
+## Training and evaluation (recipe 1, unchanged settings)
+
+```bash
+sbatch slurm/train.sbatch fpasst_dual t4_recipe1
+sbatch slurm/train.sbatch calvet_fpasst t5_recipe1
+sbatch slurm/evaluate.sbatch --model fpasst_dual --checkpoint checkpoints/t4_recipe1/best.pt --record
+sbatch slurm/evaluate.sbatch --model calvet_fpasst --checkpoint checkpoints/t5_recipe1/best.pt --record
+```
+
+## Checks
+
+- On CPU (Dec 7): `fpasst_strong_1.pt` loads strictly (after dropping its SED heads); outputs `(B, 768)` and `(B, 250, 768)` in eval and train mode. T4 and T5 run end to end with a stub text encoder; T5 keeps 30 tokens for a 30 s clip and 16 for 15.5 s, its pooled token equals a manual 25-frame mean plus time encoding, padded seconds don't change scores, and gradients reach the encoder and head.
+- Not done: numerical comparison against upstream's own forward pass, GPU memory and speed.

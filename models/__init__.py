@@ -1,12 +1,16 @@
 import torch
 
 from models.calvet import CalvetWindows
+from models.calvet_fpasst import CalvetFPaSST
+from models.fpasst_dual import FPaSSTDual
 from models.primus import Primus, load_salsa_checkpoint
 
 # name -> model class; add each new model here.
 MODELS = {
     'primus': Primus,
     'calvet_windows': CalvetWindows,
+    'fpasst_dual': FPaSSTDual,
+    'calvet_fpasst': CalvetFPaSST,
 }
 
 
