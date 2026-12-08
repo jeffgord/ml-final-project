@@ -14,6 +14,8 @@ class CalvetFPaSST(DualEncoder):
     clip), a fixed clip-level time encoding is added, and seconds past the end of the audio are masked.
     Text tokens and head are T2's."""
 
+    use_time_encoding = True
+
     def __init__(self):
         super().__init__(FPaSST().load_pretrained())
         del self.audio_proj, self.text_proj  # the head does its own projections
@@ -25,7 +27,8 @@ class CalvetFPaSST(DualEncoder):
         frames = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))[1]  # (B * 3, 250, 768)
         x = nn.functional.adaptive_avg_pool1d(frames.transpose(1, 2), WINDOW_SECONDS * TOKENS_PER_SECOND)
         x = x.transpose(1, 2).reshape(B, -1, frames.shape[-1])  # (B, 30, 768)
-        x = x + time_encoding(x.shape[1], x.shape[2], x.device).to(x.dtype)
+        if self.use_time_encoding:
+            x = x + time_encoding(x.shape[1], x.shape[2], x.device).to(x.dtype)
         return x, second_mask(audio_length, x.shape[1])
 
     # Same convention as CalvetWindows: padding is zeroed, score rebuilds masks from the zero rows.
@@ -39,3 +42,10 @@ class CalvetFPaSST(DualEncoder):
 
     def score(self, audio, text):
         return self.head(audio, audio.abs().sum(-1) > 0, text, text.abs().sum(-1) > 0)
+
+
+class CalvetFPaSSTNoTime(CalvetFPaSST):
+    """Ablation of T5: identical, but no clip-level time encoding. Tokens still carry fPaSST's own position
+    within their 10 s window, not which window they came from."""
+
+    use_time_encoding = False

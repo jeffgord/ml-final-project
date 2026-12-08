@@ -1,7 +1,7 @@
 import torch
 
 from models.calvet import CalvetWindows
-from models.calvet_fpasst import CalvetFPaSST
+from models.calvet_fpasst import CalvetFPaSST, CalvetFPaSSTNoTime
 from models.fpasst_dual import FPaSSTDual
 from models.primus import Primus, load_salsa_checkpoint
 
@@ -11,6 +11,7 @@ MODELS = {
     'calvet_windows': CalvetWindows,
     'fpasst_dual': FPaSSTDual,
     'calvet_fpasst': CalvetFPaSST,
+    'calvet_fpasst_notime': CalvetFPaSSTNoTime,
 }
 
 

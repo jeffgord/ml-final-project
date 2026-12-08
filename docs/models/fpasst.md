@@ -14,6 +14,10 @@ Encoder: [models/fpasst.py](../../models/fpasst.py), ported from [fschmid56/Pret
 
 T2's `CalvetHead` on fine tokens: per window, 250 frames average-pooled to 10 (exactly 25 frames each), 3 windows joined (30 tokens), plus the shared clip-level time encoding from [models/fine_tokens.py](../../models/fine_tokens.py) (fixed sinusoid × `TIME_ENCODING_SCALE`, a guess still to agree with T3). Seconds past the end of the audio are masked (`second_mask`).
 
+## Ablation: `calvet_fpasst_notime`
+
+T5 without the clip-level time encoding (same everything else), to test whether the encoding matters. If scores match, drop it (and T3 needs none); if lower, keep it.
+
 ## Training and evaluation (recipe 1, unchanged settings)
 
 ```bash
