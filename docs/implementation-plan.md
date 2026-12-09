@@ -68,8 +68,8 @@ We fix this list now and train it in priority order. T1–T3 alone answer the ma
 | T3 | PaSST | Cross-attention | 4 freq × 1/s | Core | Jeff | not written |
 | T4 | fPaSST | Dual encoder | Pooled to one vector | Second | Gopika | [models/fpasst_dual.py](../models/fpasst_dual.py) |
 | T5 | fPaSST | Cross-attention | 1/s | Second | Gopika | [models/calvet_fpasst.py](../models/calvet_fpasst.py) |
-| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch | Leo | not written |
-| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch | Leo | not written |
+| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch | Leo | [models/beats.py](../models/beats.py) |
+| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch | Leo | [models/beats.py](../models/beats.py) |
 
 Each encoder gets a dual-encoder version. Without it, we couldn't tell whether a better score comes from the encoder or from cross-attention.
 

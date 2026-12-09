@@ -140,3 +140,5 @@ nfs4_setfacl -R -a "A:df:EVERYONE@:RX" /scratch/jg5837/ml-final-project/data
 ## Pretrained weights
 
 Pretrained encoders (e.g. PaSST, RoBERTa-large) download automatically into `checkpoints/pretrained/` the first time a model is built, and are reused after that. If GPU nodes turn out to have no internet, build the model once in the step-3 job first; each model's doc has the command.
+
+For BEATs, submit the CPU preparation job before training. It installs the Iter3 weights in the same repo-local cache. See [BEATs training and evaluation](models/beats.md).

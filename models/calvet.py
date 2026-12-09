@@ -55,8 +55,8 @@ class CalvetWindows(DualEncoder):
     10 s window (<=3 per clip, as in Calvet & Torre and the DCASE 2025 baseline); text tokens are RoBERTa's
     outputs for all caption tokens (max 32)."""
 
-    def __init__(self):
-        super().__init__(PaSST().load_pretrained())
+    def __init__(self, audio_encoder=None):
+        super().__init__(PaSST().load_pretrained() if audio_encoder is None else audio_encoder)
         del self.audio_proj, self.text_proj  # the head does its own projections
         self.head = CalvetHead()
 
