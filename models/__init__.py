@@ -1,10 +1,13 @@
 import torch
 
+from models.beats import BeatsDual, CalvetBeats
 from models.calvet import CalvetWindows
 from models.primus import Primus, load_salsa_checkpoint
 
 # name -> model class; add each new model here.
 MODELS = {
+    'beats_dual': BeatsDual,
+    'calvet_beats': CalvetBeats,
     'primus': Primus,
     'calvet_windows': CalvetWindows,
 }
