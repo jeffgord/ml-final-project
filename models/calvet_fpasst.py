@@ -15,9 +15,10 @@ class CalvetFPaSST(DualEncoder):
     Text tokens and head are T2's."""
 
     use_time_encoding = True
+    freq_augment = False
 
     def __init__(self):
-        super().__init__(FPaSST().load_pretrained())
+        super().__init__(FPaSST(freq_augment=self.freq_augment).load_pretrained())
         del self.audio_proj, self.text_proj  # the head does its own projections
         self.head = CalvetHead()
 
@@ -49,3 +50,9 @@ class CalvetFPaSSTNoTime(CalvetFPaSST):
     within their 10 s window, not which window they came from."""
 
     use_time_encoding = False
+
+
+class CalvetFPaSSTNoTimeAug(CalvetFPaSSTNoTime):
+    """T5 without time encoding (the version we keep), plus frequency augmentation as in FPaSSTDualAug."""
+
+    freq_augment = True

@@ -43,6 +43,34 @@ class FrameMel(nn.Module):
         return (mel.clamp(min=1e-7).log() + 4.5) / 5.
 
 
+FREQ_AUGMENT_P = 0.8  # PretrainedSED's AudioSet-strong pretraining (ex_audioset_strong.py); off in its fine-tuning
+
+
+def filter_augment(mel, db_range=(-6, 6), n_band=(3, 6), min_bw=6):
+    """PretrainedSED's filt_aug_ (helpers/augment.py): split the mel bins into 3-5 random bands and multiply each
+    clip by a random piecewise-linear gain between -6 and +6 dB across them. mel: (B, 1, F, T). Time untouched."""
+    B, _, F, _ = mel.shape
+    n = torch.randint(n_band[0], n_band[1], (1,)).item()
+    while F - n * min_bw + 1 < 0:
+        min_bw -= 1
+    edges = torch.sort(torch.randint(0, F - n * min_bw + 1, (n - 1,)))[0] + torch.arange(1, n) * min_bw
+    edges = torch.cat((torch.tensor([0]), edges, torch.tensor([F]))).tolist()
+    factors = torch.rand(B, n + 1, device=mel.device) * (db_range[1] - db_range[0]) + db_range[0]
+    gain = torch.cat([torch.lerp(factors[:, i:i + 1], factors[:, i + 1:i + 2],
+                                 torch.linspace(0, 1, edges[i + 1] - edges[i], device=mel.device))
+                      for i in range(n)], dim=1)  # (B, F) in dB, linear from band edge to band edge
+    return mel * (10 ** (gain / 20))[:, None, :, None]
+
+
+def freq_warp(mel, freq_scale=(0.6, 1.0)):
+    """PretrainedSED's RandomResizeCrop((1, 1.0), time_scale=(1.0, 1.0)): crop a random 60-100% slice of the mel
+    bins (one slice for the whole batch) and stretch it back to all bins. mel: (B, 1, F, T). Time untouched."""
+    F, T = mel.shape[-2:]
+    h = max(1, min(F, int(torch.empty(1).uniform_(*freq_scale).item() * F)))
+    i = torch.randint(0, F - h + 1, (1,)).item()
+    return nn.functional.interpolate(mel[:, :, i:i + h], size=(F, T), mode='bicubic', align_corners=True)
+
+
 class PatchEmbed(nn.Module):
     """One token per frame: a (128 x 2) kernel over the whole (reshaped) frequency axis."""
 
@@ -65,8 +93,9 @@ class FPaSST(nn.Module):
       tokens:         (B, 250, 768), the frame tokens
     """
 
-    def __init__(self, embed_dim=768, depth=12, num_heads=12, n_mels=128):
+    def __init__(self, embed_dim=768, depth=12, num_heads=12, n_mels=128, freq_augment=False):
         super().__init__()
+        self.freq_augment = freq_augment  # training only: filter_augment and freq_warp, each with FREQ_AUGMENT_P
         self.mel = FrameMel(n_mels=n_mels)
         self.act = nn.GELU()
         self.conv_in_1 = nn.Conv2d(1, 16, kernel_size=3, stride=2, padding=1)
@@ -93,6 +122,11 @@ class FPaSST(nn.Module):
         with torch.no_grad():
             audio = torchaudio.functional.resample(audio.float(), SAMPLE_RATE, FPASST_SAMPLE_RATE)
             x = self.mel(audio)[:, None]  # (B, 1, 128, 1001)
+            if self.training and self.freq_augment:
+                if torch.rand(1).item() < FREQ_AUGMENT_P:
+                    x = filter_augment(x)
+                if torch.rand(1).item() < FREQ_AUGMENT_P:
+                    x = freq_warp(x)
         n_mels = x.shape[2]
         x = self.act(self.conv_in_1(x))
         x = self.act(self.conv_in_2(x))

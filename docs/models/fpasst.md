@@ -18,6 +18,10 @@ T2's `CalvetHead` on fine tokens: per window, 250 frames average-pooled to 10 (e
 
 T5 without the clip-level time encoding (same everything else), to test whether the encoding matters. If scores match, drop it (and T3 needs none); if lower, keep it.
 
+## Ablation: frequency augmentation (`fpasst_dual_aug`, `calvet_fpasst_notime_aug`)
+
+T4 and T5 (without time encoding) plus PretrainedSED's two frequency augmentations, each applied with p = 0.8 per batch in training as in fPaSST's AudioSet-strong pretraining (its fine-tuning script leaves both off): filter augmentation (3–5 random frequency bands, gains of ±6 dB interpolated across them, per clip) and frequency warping (a random 60–100% slice of the mel bins stretched back to 128, per batch). Neither touches time, so timing captions stay true. Separate table from recipe 1.
+
 ## Training and evaluation (recipe 1, unchanged settings)
 
 ```bash
