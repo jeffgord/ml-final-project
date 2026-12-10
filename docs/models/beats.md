@@ -48,9 +48,21 @@ T6 took ~950 s per training epoch (T1, T2 and T5: ~220 s), so 20 epochs take ~5.
 
 [models/beats2_dual.py](../../models/beats2_dual.py) (`beats2_dual`) is T6 with this encoder, otherwise unchanged. [models/beats2_cross.py](../../models/beats2_cross.py) (`beats2_cross`) is T7 with this encoder and with `models/fine_tokens.py`'s time encoding (scaled by 0.1) and per-second mask, the ones T3 and T5 use; `beats_cross` adds its own unscaled encoding, so its results are not comparable with T3/T5. Report BEATs results from `beats2_*` runs.
 
-Checks (Dec 10, CPU, float32, random weights with Iter3's gated relative position bias and deep norm, since the weights are not on the laptop): in eval the new encoder's window and fine tokens match the old encoder's to ~1e-6, including a clip ending inside a window; in training (dropout off) gradients of the relative position bias, gate, FFN and patch embedding match to ~3e-6 relative, also with 6 layers recomputed. `beats2_cross` gives the same tokens and mask as `beats_cross` apart from the time encoding. MPS could not time it (adaptive pooling 62 → 10, and 16 GB is too little for the no-recompute version), so speed and memory on a Torch GPU are not measured yet.
+Checks (Dec 10, CPU, float32, random weights with Iter3's gated relative position bias and deep norm, since the weights are not on the laptop): in eval the new encoder's window and fine tokens match the old encoder's to ~1e-6, including a clip ending inside a window; in training (dropout off) gradients of the relative position bias, gate, FFN and patch embedding match to ~3e-6 relative, also with 6 layers recomputed. `beats2_cross` gives the same tokens and mask as `beats_cross` apart from the time encoding. MPS could not time it (adaptive pooling 62 → 10, and 16 GB is too little for the no-recompute version).
 
-To choose `RECOMPUTE_LAYERS`, run the benchmark on a GPU (it loads the real weights, times a training step of the old encoder and of the new one recomputing 0, 4, 8 and 12 layers at batch 64, and prints peak memory; real training adds ~7 GB for RoBERTa, the head and AdamW state):
+Benchmark on an L40S (Dec 10, `python -m models.beats2`, real Iter3 weights, 64 clips, fine tokens, encoder alone, bfloat16 forward + backward):
+
+| Encoder | s/step | Peak memory |
+| --- | --- | --- |
+| old (`models/beats.py`) | 2.75 | 3.2 GB |
+| new, recompute 0 layers | out of memory | |
+| new, recompute 4 layers | 1.68 | 35.0 GB |
+| new, recompute 8 layers | **1.57** | 21.3 GB |
+| new, recompute 12 layers | 1.68 | 11.4 GB |
+
+`RECOMPUTE_LAYERS` is 8: fastest, and ~28 GB with RoBERTa, head and AdamW. Recomputing 4 was no faster, probably from allocator pressure near the 48 GB limit (a guess). T6 took ~3.2 s per training step with the old encoder, so a `beats2_*` epoch should take ~2 s per step (~10 min, ~3.5 h for 20 epochs); check against the first epoch of a real run.
+
+To re-check `RECOMPUTE_LAYERS` (e.g. on another GPU type), run the benchmark (it loads the real weights, times a training step of the old encoder and of the new one recomputing 0, 4, 8 and 12 layers at batch 64, and prints peak memory; real training adds ~7 GB for RoBERTa, the head and AdamW state):
 
 ```bash
 srun --account=torch_pr_1469_general --gres=gpu:1 --cpus-per-task=8 --mem=32GB --time=0:30:00 singularity exec --nv --overlay conda-overlay.ext3:ro /share/apps/images/cuda12.8.1-cudnn9.8.0-ubuntu24.04.2.sif /bin/bash -c 'source /ext3/env.sh && python -m models.beats2'

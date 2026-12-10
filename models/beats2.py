@@ -19,7 +19,7 @@ from torch.utils.checkpoint import checkpoint
 from models.beats import WINDOW_SAMPLES, BeatsEncoder
 from models.beats_backbone.backbone import MultiheadAttention
 
-RECOMPUTE_LAYERS = 0  # to be set from `python -m models.beats2` on the GPU we train on
+RECOMPUTE_LAYERS = 8  # fastest on an L40S: 1.57 s/step, 21.3 GB (benchmark, Dec 10; see docs/models/beats.md)
 
 
 class FastAttention(MultiheadAttention):
