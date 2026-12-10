@@ -13,7 +13,7 @@ done
 for split in validation evaluation; do
   wget -c "https://zenodo.org/records/4783391/files/clotho_metadata_${split}.csv"
 done
-if [ ! -d audio ] || [ -f audio.zip ]; then
+if [ "$(ls -- *.mp3 2>/dev/null | wc -l)" -lt 12358 ]; then  # audio.zip unpacks its mp3s right here
   wget -c "https://zenodo.org/records/15379789/files/audio.zip"
   unzip -q -o audio.zip
   rm audio.zip
@@ -21,4 +21,4 @@ fi
 
 echo "Files:"; ls
 for f in *.csv; do echo "== $f ($(wc -l < "$f") lines)"; head -3 "$f"; done
-echo "Audio files: $(find . -name '*.mp3' -o -name '*.wav' -o -name '*.flac' | wc -l)"
+echo "Audio files: $(ls -- *.mp3 | wc -l)"

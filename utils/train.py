@@ -20,6 +20,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from data.clotho import Clotho, ClothoCaptions
+from data.tacos import Tacos, TacosCaptions
 from models import MODELS
 from utils.evaluate import DEVICE, evaluate, git_state
 
@@ -68,13 +69,16 @@ def minutes(seconds):
     return f'{int(seconds // 60)}m{int(seconds % 60):02d}s'
 
 
-def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS):
+def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS, extra_captions=None):
     os.makedirs(out_dir, exist_ok=True)
     history = os.path.join(out_dir, 'history.csv')
     model.to(DEVICE)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.0)
     # No worker processes: on HPC's Python 3.14 they made data loading far slower (see AGENTS.md).
-    loader = DataLoader(ClothoCaptions(train_clips), BATCH_SIZE, shuffle=True, drop_last=True)
+    captions = ClothoCaptions(train_clips)
+    if extra_captions is not None:  # recipe 2's data: more (audio, caption) pairs, clip ids past Clotho's
+        captions = torch.utils.data.ConcatDataset([captions, extra_captions])
+    loader = DataLoader(captions, BATCH_SIZE, shuffle=True, drop_last=True)
     best, best_epoch, run_start = -1.0, 0, time.time()
     print(f'{len(loader.dataset)} captions, {len(loader)} steps per epoch, {epochs} epochs, '
           f'checkpoints in {os.path.normpath(out_dir)}', flush=True)
@@ -123,16 +127,21 @@ if __name__ == '__main__':
     parser.add_argument('--model', required=True, choices=list(MODELS))
     parser.add_argument('--name', required=True, help='run name; checkpoints go to checkpoints/<name>/')
     parser.add_argument('--seed', type=int, default=409194)  # salsa README's stage-1 seed
+    parser.add_argument('--tacos', action='store_true',
+                        help="add TACOS's weak captions (data/tacos.py) to Clotho's: recipe 2's data, everything else "
+                             'as recipe 1; recorded as recipe "2-data"')
     args = parser.parse_args()
 
     torch.manual_seed(args.seed)
     out_dir = os.path.join(CHECKPOINT_DIR, args.name)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'run.json'), 'w') as f:
-        json.dump({'run': args.name, 'model': args.model, 'recipe': RECIPE, 'seed': args.seed,
+        json.dump({'run': args.name, 'model': args.model, 'recipe': '2-data' if args.tacos else RECIPE, 'seed': args.seed,
                    'started': datetime.datetime.now().isoformat(timespec='seconds'), **git_state(),
                    'slurm_job': os.environ.get('SLURM_JOB_ID'),
                    'settings': {'batch_size': BATCH_SIZE, 'epochs': EPOCHS, 'lr': LR, 'min_lr': MIN_LR,
                                 'warmup_epochs': WARMUP_EPOCHS, 'rampdown_stop': RAMPDOWN_STOP, 'tau': TAU}},
                   f, indent=2)
-    train(MODELS[args.model](), Clotho('train'), Clotho('val'), out_dir)
+    train_clips = Clotho('train')
+    extra = TacosCaptions(Tacos('train'), clip_offset=len(train_clips)) if args.tacos else None
+    train(MODELS[args.model](), train_clips, Clotho('val'), out_dir, extra_captions=extra)

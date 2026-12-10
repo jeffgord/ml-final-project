@@ -142,3 +142,14 @@ nfs4_setfacl -R -a "A:df:EVERYONE@:RX" /scratch/jg5837/ml-final-project/data
 Pretrained encoders (e.g. PaSST, RoBERTa-large) download automatically into `checkpoints/pretrained/` the first time a model is built, and are reused after that. If GPU nodes turn out to have no internet, build the model once in the step-3 job first; each model's doc has the command.
 
 For BEATs, submit the CPU preparation job before training. It installs the Iter3 weights in the same repo-local cache. See [BEATs training and evaluation](models/beats.md).
+
+## TACOS (recipe 2's extra data)
+
+`data/download_tacos.sh` downloads TACOS (Zenodo record 15379789, 1.6 GB, 12,358 clips) into `data/tacos/`, plus Clotho's validation and evaluation metadata, whose Freesound IDs `data/tacos.py` uses to drop overlapping TACOS clips. Then `sbatch slurm/prepare_tacos.sbatch` builds the 32 kHz cache (`data/tacos_train_32k.hdf`) on CPU. Train with TACOS added by passing `--tacos`: `sbatch slurm/train.sbatch MODEL RUN --tacos` (recorded as recipe `2-data`: Clotho + TACOS weak captions, everything else as recipe 1).
+
+On Torch, `data/tacos.py` reads Gopika's copy at `/scratch/gk1656/ml-final-project/data` when it is visible, cache included, shared like Clotho:
+
+    nfs4_setfacl -a "A::EVERYONE@:x" /scratch/gk1656
+    nfs4_setfacl -a "A::EVERYONE@:x" /scratch/gk1656/ml-final-project
+    nfs4_setfacl -R -a "A:df:EVERYONE@:RX" /scratch/gk1656/ml-final-project/data/tacos
+    nfs4_setfacl -a "A::EVERYONE@:R" /scratch/gk1656/ml-final-project/data/tacos_train_32k.hdf
