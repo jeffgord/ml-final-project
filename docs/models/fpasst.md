@@ -22,6 +22,13 @@ T5 without the clip-level time encoding (same everything else), to test whether 
 
 T4 and T5 (without time encoding) plus PretrainedSED's two frequency augmentations, each applied with p = 0.8 per batch in training as in fPaSST's AudioSet-strong pretraining (its fine-tuning script leaves both off): filter augmentation (3–5 random frequency bands, gains of ±6 dB interpolated across them, per clip) and frequency warping (a random 60–100% slice of the mel bins stretched back to 128, per batch). Neither touches time, so timing captions stay true. Separate table from recipe 1.
 
+## Ablations on T5 without time encoding: token rate and head depth
+
+- `calvet_fpasst_notime_5tps`: 5 audio tokens per second (average of 5 frames = 0.2 s), 150 per clip, masked per 0.2 s.
+- `calvet_fpasst_notime_2layer`: `CalvetHead2`, a second cross-attention layer whose queries are each caption token's layer-1 output plus its own text projection (residual), with its own projections; then the paper's final projection and score. No norm or feed-forward, like the paper.
+
+Compare with `calvet_fpasst_notime` (val 30.41). Separate table from recipe 1.
+
 ## Training and evaluation (recipe 1, unchanged settings)
 
 ```bash

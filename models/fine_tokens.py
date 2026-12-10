@@ -13,11 +13,11 @@ WINDOW_SECONDS = 10
 TIME_ENCODING_SCALE = 0.1
 
 
-def time_encoding(n, dim, device=None):
+def time_encoding(n, dim, device=None, tokens_per_second=TOKENS_PER_SECOND):
     """Fixed sinusoidal encoding (Vaswani et al.) of each token's second in the clip, (n, dim), times
     TIME_ENCODING_SCALE. Not learned: a new parameter would barely move at recipe 1's lr of 2e-5, and a fixed
     one adds nothing to tune."""
-    position = torch.arange(n, device=device, dtype=torch.float32)[:, None] / TOKENS_PER_SECOND
+    position = torch.arange(n, device=device, dtype=torch.float32)[:, None] / tokens_per_second
     freq = torch.exp(torch.arange(0, dim, 2, device=device, dtype=torch.float32) * (-math.log(10000.0) / dim))
     pe = torch.zeros(n, dim, device=device)
     pe[:, 0::2], pe[:, 1::2] = torch.sin(position * freq), torch.cos(position * freq)

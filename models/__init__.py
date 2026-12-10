@@ -2,7 +2,8 @@ import torch
 
 from models.beats import BeatsDual, CalvetBeats
 from models.calvet import CalvetWindows
-from models.calvet_fpasst import CalvetFPaSST, CalvetFPaSSTNoTime, CalvetFPaSSTNoTimeAug
+from models.calvet_fpasst import (CalvetFPaSST, CalvetFPaSSTNoTime, CalvetFPaSSTNoTime2Layer,
+                                  CalvetFPaSSTNoTime5tps, CalvetFPaSSTNoTimeAug)
 from models.fpasst_dual import FPaSSTDual, FPaSSTDualAug
 from models.primus import Primus, load_salsa_checkpoint
 
@@ -17,6 +18,8 @@ MODELS = {
     'calvet_fpasst_notime': CalvetFPaSSTNoTime,
     'fpasst_dual_aug': FPaSSTDualAug,
     'calvet_fpasst_notime_aug': CalvetFPaSSTNoTimeAug,
+    'calvet_fpasst_notime_5tps': CalvetFPaSSTNoTime5tps,
+    'calvet_fpasst_notime_2layer': CalvetFPaSSTNoTime2Layer,
 }
 
 
