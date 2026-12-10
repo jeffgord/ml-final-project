@@ -1,5 +1,7 @@
 import torch
 
+from models.beats2_cross import Beats2Cross
+from models.beats2_dual import Beats2Dual
 from models.beats_cross import BeatsCross
 from models.beats_dual import BeatsDual
 from models.calvet import CalvetWindows
@@ -13,6 +15,8 @@ from models.primus import Primus, load_salsa_checkpoint
 MODELS = {
     'beats_dual': BeatsDual,
     'beats_cross': BeatsCross,
+    'beats2_dual': Beats2Dual,
+    'beats2_cross': Beats2Cross,
     'primus': Primus,
     'calvet_windows': CalvetWindows,
     'passt_cross': PaSSTCross,
