@@ -5,8 +5,8 @@ import pickle
 
 import torch
 
-from models.dual_encoder import DualEncoder
-from models.passt import PaSST
+from models.dual_encoder import WINDOW_SECONDS, DualEncoder
+from models.passt import SAMPLE_RATE, PaSST
 
 
 class Primus(DualEncoder):
@@ -15,6 +15,19 @@ class Primus(DualEncoder):
 
     def __init__(self):
         super().__init__(PaSST().load_pretrained())
+
+
+class PrimusPatchMean(Primus):
+    """Diagnostic: T1 with each window's vector taken as the mean of PaSST's patch tokens (the ones T3 pools; only
+    patches kept by patchout) instead of the mean of the CLS and distillation tokens. Tests whether PaSST's patch
+    tokens are weaker clip representations, like fPaSST's mean of frame tokens (T4)."""
+
+    def window_embeddings(self, audio, audio_length):
+        B, n = len(audio), WINDOW_SECONDS * SAMPLE_RATE
+        _, grid, kept = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))  # (B * 3, 8, 62, D)
+        x = (grid.sum((1, 2)) / kept.sum()).reshape(B, -1, self.audio_dim)  # dropped patches are zeros
+        n_windows = torch.ceil(audio_length * x.shape[1]).long()
+        return x, torch.arange(x.shape[1], device=x.device)[None] < n_windows[:, None]
 
 
 # salsa settings Primus hard-codes; a checkpoint trained with other values would load but be wrong.

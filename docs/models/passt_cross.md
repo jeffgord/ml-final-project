@@ -35,3 +35,7 @@ for v in notime 1row 2rows 8rows 05tps 2tps 4heads 16heads 2layer; do sbatch slu
 ```
 
 Still to write: head type (full transformer layer vs. `CalvetHead`), 3+ layers, how word scores are combined, and pooling type (average / max / learned).
+
+## Diagnostic: window tokens + fine tokens (`passt_cross_windows`)
+
+T3 scores below T2 and T1 on test (29.29 vs. 29.88 and 30.43). This variant gives the same head T2's 3 window tokens (PaSST's clip embedding, the mean of CLS and distillation, per 10 s window, no time encoding, as in T2) followed by T3's 120 fine tokens, 123 keys/values per clip. If it matches or beats T2, T3's fine tokens are missing the clip-level summary PaSST's CLS/distillation tokens carry. Recipe 1, run name `t3_windows`.

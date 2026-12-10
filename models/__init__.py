@@ -10,8 +10,8 @@ from models.fpasst_cross import (FPaSSTCross, FPaSSTCrossNoTime, FPaSSTCrossNoTi
 from models.fpasst_dual import FPaSSTDual, FPaSSTDualAug
 from models.passt_cross import (PaSSTCross, PaSSTCross1Row, PaSSTCross2Layer, PaSSTCross2Rows, PaSSTCross2Tps,
                                  PaSSTCross4Heads, PaSSTCross8Rows, PaSSTCross16Heads, PaSSTCrossHalfTps,
-                                 PaSSTCrossNoTime)
-from models.primus import Primus, load_salsa_checkpoint
+                                 PaSSTCrossNoTime, PaSSTCrossWindows)
+from models.primus import Primus, PrimusPatchMean, load_salsa_checkpoint
 
 # name -> model class; add each new model here.
 MODELS = {
@@ -20,6 +20,7 @@ MODELS = {
     'beats2_dual': Beats2Dual,
     'beats2_cross': Beats2Cross,
     'primus': Primus,
+    'primus_patchmean': PrimusPatchMean,
     'calvet_windows': CalvetWindows,
     'passt_cross': PaSSTCross,
     'passt_cross_notime': PaSSTCrossNoTime,
@@ -31,6 +32,7 @@ MODELS = {
     'passt_cross_4heads': PaSSTCross4Heads,
     'passt_cross_16heads': PaSSTCross16Heads,
     'passt_cross_2layer': PaSSTCross2Layer,
+    'passt_cross_windows': PaSSTCrossWindows,
     'fpasst_dual': FPaSSTDual,
     'fpasst_cross': FPaSSTCross,
     'fpasst_cross_notime': FPaSSTCrossNoTime,

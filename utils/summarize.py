@@ -32,6 +32,8 @@ VARIANTS = {
     'passt_cross_4heads': ('T3', '4 attention heads'),
     'passt_cross_16heads': ('T3', '16 attention heads'),
     'passt_cross_2layer': ('T3', '2-layer head (CalvetHead2)'),
+    'passt_cross_windows': ('T3', "T2's 3 window tokens + T3's 120 fine tokens (diagnostic)"),
+    'primus_patchmean': ('T1', 'window vector = mean of PaSST patch tokens, not CLS/dist (diagnostic)'),
     'beats_dual': ('T6', 'old BEATs encoder (models/beats.py), slower; same model'),
     'beats_cross': ('T7', 'old BEATs encoder, unscaled time encoding (not comparable with T3/T5)'),
     'fpasst_cross_notime': ('T5', 'no clip-level time encoding'),

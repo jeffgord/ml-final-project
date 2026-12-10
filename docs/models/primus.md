@@ -83,3 +83,7 @@ Loading salsa's checkpoint:
 - **`ValueError: checkpoint has ... our model assumes ...`**: the checkpoint was trained with settings our `Primus` doesn't implement. Don't work around it; tell the team.
 - **`missing keys` / `unexpected keys`**: weight names don't line up between salsa's checkpoint and our model. Post the full message.
 - **An error about `sacred` while loading the checkpoint**: salsa saved its config with the `sacred` library, and our loader's workaround for this hasn't been tested on the real file yet. As a quick fix, `pip install sacred` and rerun, then tell the team so we can fix the loader.
+
+## Diagnostic: patch-mean dual encoder (`primus_patchmean`)
+
+T1 with each 10 s window's vector taken as the mean of PaSST's patch tokens (the ones T3 pools; in training only the patches kept by patchout) instead of the mean of the CLS and distillation tokens. Everything else is T1's. If it scores well below T1, PaSST's patch tokens are weaker clip representations than its CLS/distillation tokens, which would fit fPaSST's dual encoder (mean of frame tokens, T4) landing at 27.6. Recipe 1, run name `t1_patchmean`.

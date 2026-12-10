@@ -1,6 +1,7 @@
 # T3: Calvet & Torre's cross-attention head (models/calvet.py) on PaSST patch tokens pooled to 4 freq x 1 per second.
 from functools import partial
 
+import torch
 import torch.nn as nn
 
 from models.calvet import CalvetHead, CalvetWindows
@@ -22,8 +23,12 @@ class PaSSTCross(CalvetWindows):
 
     def audio_tokens(self, audio, audio_length):
         """Returns (B, 120, 768) tokens and a matching bool mask (other sizes in the sweep variants below)."""
-        B, n = len(audio), WINDOW_SECONDS * SAMPLE_RATE
+        n = WINDOW_SECONDS * SAMPLE_RATE
         _, grid, kept = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))  # (B * 3, 8, 62, D), (8, 62)
+        return self.fine_tokens(grid, kept, audio_length)
+
+    def fine_tokens(self, grid, kept, audio_length):
+        B = len(audio_length)
         cells = (self.freq_rows, int(WINDOW_SECONDS * self.tokens_per_second))
         x = nn.functional.adaptive_avg_pool2d(grid.permute(0, 3, 1, 2), cells)    # (B * 3, D, 4, 10)
         weight = nn.functional.adaptive_avg_pool2d(kept[None, None].float(), cells)  # share of kept patches
@@ -82,3 +87,17 @@ class PaSSTCross16Heads(PaSSTCross):
 class PaSSTCross2Layer(PaSSTCross):
     """Two-layer head (CalvetHead2, models/fpasst_cross.py), comparable with T5's fpasst_cross_notime_2layer."""
     head_class = CalvetHead2
+
+
+class PaSSTCrossWindows(PaSSTCross):
+    """Diagnostic: T2's 3 window tokens (PaSST's clip embedding per 10 s window, no time encoding, as in T2) followed
+    by T3's 120 fine tokens, all as keys/values of the same head. Tests whether T3 lacks the clip-level summary that
+    PaSST's CLS/distillation tokens give T2."""
+
+    def audio_tokens(self, audio, audio_length):
+        n = WINDOW_SECONDS * SAMPLE_RATE
+        clip, grid, kept = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))
+        fine, fine_mask = self.fine_tokens(grid, kept, audio_length)
+        windows = clip.reshape(len(audio), -1, clip.shape[-1]).to(fine.dtype)  # (B, 3, D)
+        window_mask = second_mask(audio_length, windows.shape[1])  # window starts inside the audio, as T2's mask
+        return torch.cat([windows, fine], 1), torch.cat([window_mask, fine_mask], 1)
