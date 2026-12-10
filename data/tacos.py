@@ -34,7 +34,7 @@ class Tacos(torch.utils.data.Dataset):
         ids = pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, 'metadata.csv')).set_index('filename')['freesound_id']
         clotho_eval = set()
         for s in ('validation', 'evaluation'):
-            clotho_eval |= set(pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, f'clotho_metadata_{s}.csv'))['sound_id'])
+            clotho_eval |= set(pd.to_numeric(pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, f'clotho_metadata_{s}.csv'))['sound_id'], errors='coerce').dropna().astype(int))
         weak = pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, 'annotations_weak.csv')).groupby('filename')['text'].apply(list)
 
         overlap = files[files.map(ids).isin(clotho_eval)]
