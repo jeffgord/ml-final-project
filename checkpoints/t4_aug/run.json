@@ -1,0 +1,19 @@
+{
+  "run": "t4_aug",
+  "model": "fpasst_dual_aug",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-09T17:38:49",
+  "commit": "2e1c47a",
+  "uncommitted_changes": false,
+  "slurm_job": "26151451",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}

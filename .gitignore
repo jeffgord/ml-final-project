@@ -10,3 +10,5 @@ checkpoints/pretrained/
 .venv/
 logs/*
 !logs/.gitkeep
+data/tacos/
+data/tacos_*.hdf

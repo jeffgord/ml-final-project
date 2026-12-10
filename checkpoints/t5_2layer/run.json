@@ -1,0 +1,19 @@
+{
+  "run": "t5_2layer",
+  "model": "calvet_fpasst_notime_2layer",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-10T00:17:37",
+  "commit": "5f2d938",
+  "uncommitted_changes": false,
+  "slurm_job": "26186021",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}

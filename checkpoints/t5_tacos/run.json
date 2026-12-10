@@ -1,0 +1,19 @@
+{
+  "run": "t5_tacos",
+  "model": "calvet_fpasst_notime",
+  "recipe": "2-data",
+  "seed": 409194,
+  "started": "2026-12-10T00:10:30",
+  "commit": "5f2d938",
+  "uncommitted_changes": false,
+  "slurm_job": "26185762",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
