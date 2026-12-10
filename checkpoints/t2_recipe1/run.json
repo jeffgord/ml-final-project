@@ -1,0 +1,19 @@
+{
+  "run": "t2_recipe1",
+  "model": "calvet_windows",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-07T20:39:07",
+  "commit": "dd7ba4e",
+  "uncommitted_changes": false,
+  "slurm_job": "25955488",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
