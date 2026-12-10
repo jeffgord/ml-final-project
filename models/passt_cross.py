@@ -72,11 +72,11 @@ class PaSSTCross2Tps(PaSSTCross):
 
 
 class PaSSTCross4Heads(PaSSTCross):
-    head_class = partial(CalvetHead, heads=4)
+    head_class = staticmethod(partial(CalvetHead, heads=4))  # staticmethod: since Python 3.14 a partial binds like a method
 
 
 class PaSSTCross16Heads(PaSSTCross):
-    head_class = partial(CalvetHead, heads=16)
+    head_class = staticmethod(partial(CalvetHead, heads=16))
 
 
 class PaSSTCross2Layer(PaSSTCross):
