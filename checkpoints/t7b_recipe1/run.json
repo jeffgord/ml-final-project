@@ -1,0 +1,19 @@
+{
+  "run": "t7b_recipe1",
+  "model": "beats2_cross",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-10T01:38:51",
+  "commit": "2db091f",
+  "uncommitted_changes": false,
+  "slurm_job": "26190051",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
