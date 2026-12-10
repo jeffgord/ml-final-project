@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-}" in
   t6) models=(beats_dual); runs=(t6_recipe1) ;;
-  t7) models=(calvet_beats); runs=(t7_recipe1) ;;
-  both) models=(beats_dual calvet_beats); runs=(t6_recipe1 t7_recipe1) ;;
+  t7) models=(beats_cross); runs=(t7_recipe1) ;;
+  both) models=(beats_dual beats_cross); runs=(t6_recipe1 t7_recipe1) ;;
   *) echo "Usage: $0 t6|t7|both" >&2; exit 2 ;;
 esac
 for run in "${runs[@]}"; do

@@ -11,7 +11,7 @@ from models.fpasst import FPaSST
 from models.passt import SAMPLE_RATE
 
 
-class CalvetFPaSST(DualEncoder):
+class FPaSSTCross(DualEncoder):
     """fPaSST + RoBERTa-large, fine-tuned end to end. Audio tokens: per 10 s window, the 250 frame tokens
     (40 ms each) are average-pooled to 10 (exactly 25 frames each), windows are joined (30 tokens per 30 s
     clip), a fixed clip-level time encoding is added, and seconds past the end of the audio are masked.
@@ -50,14 +50,14 @@ class CalvetFPaSST(DualEncoder):
         return self.head(audio, audio.abs().sum(-1) > 0, text, text.abs().sum(-1) > 0)
 
 
-class CalvetFPaSSTNoTime(CalvetFPaSST):
+class FPaSSTCrossNoTime(FPaSSTCross):
     """Ablation of T5: identical, but no clip-level time encoding. Tokens still carry fPaSST's own position
     within their 10 s window, not which window they came from."""
 
     use_time_encoding = False
 
 
-class CalvetFPaSSTNoTimeAug(CalvetFPaSSTNoTime):
+class FPaSSTCrossNoTimeAug(FPaSSTCrossNoTime):
     """T5 without time encoding (the version we keep), plus frequency augmentation as in FPaSSTDualAug."""
 
     freq_augment = True
@@ -99,13 +99,13 @@ class CalvetHead2(CalvetHead):
         return torch.cat(scores)
 
 
-class CalvetFPaSSTNoTime5tps(CalvetFPaSSTNoTime):
+class FPaSSTCrossNoTime5tps(FPaSSTCrossNoTime):
     """T5 without time encoding, at 5 audio tokens per second (5 frames = 0.2 s each, 150 per clip)."""
 
     tokens_per_second = 5
 
 
-class CalvetFPaSSTNoTime2Layer(CalvetFPaSSTNoTime):
+class FPaSSTCrossNoTime2Layer(FPaSSTCrossNoTime):
     """T5 without time encoding, with a two-layer head (CalvetHead2)."""
 
     head_class = CalvetHead2

@@ -1,25 +1,28 @@
 import torch
 
-from models.beats import BeatsDual, CalvetBeats
+from models.beats_cross import BeatsCross
+from models.beats_dual import BeatsDual
 from models.calvet import CalvetWindows
-from models.calvet_fpasst import (CalvetFPaSST, CalvetFPaSSTNoTime, CalvetFPaSSTNoTime2Layer,
-                                  CalvetFPaSSTNoTime5tps, CalvetFPaSSTNoTimeAug)
+from models.fpasst_cross import (FPaSSTCross, FPaSSTCrossNoTime, FPaSSTCrossNoTime2Layer,
+                                  FPaSSTCrossNoTime5tps, FPaSSTCrossNoTimeAug)
 from models.fpasst_dual import FPaSSTDual, FPaSSTDualAug
+from models.passt_cross import PaSSTCross
 from models.primus import Primus, load_salsa_checkpoint
 
 # name -> model class; add each new model here.
 MODELS = {
     'beats_dual': BeatsDual,
-    'calvet_beats': CalvetBeats,
+    'beats_cross': BeatsCross,
     'primus': Primus,
     'calvet_windows': CalvetWindows,
+    'passt_cross': PaSSTCross,
     'fpasst_dual': FPaSSTDual,
-    'calvet_fpasst': CalvetFPaSST,
-    'calvet_fpasst_notime': CalvetFPaSSTNoTime,
+    'fpasst_cross': FPaSSTCross,
+    'fpasst_cross_notime': FPaSSTCrossNoTime,
     'fpasst_dual_aug': FPaSSTDualAug,
-    'calvet_fpasst_notime_aug': CalvetFPaSSTNoTimeAug,
-    'calvet_fpasst_notime_5tps': CalvetFPaSSTNoTime5tps,
-    'calvet_fpasst_notime_2layer': CalvetFPaSSTNoTime2Layer,
+    'fpasst_cross_notime_aug': FPaSSTCrossNoTimeAug,
+    'fpasst_cross_notime_5tps': FPaSSTCrossNoTime5tps,
+    'fpasst_cross_notime_2layer': FPaSSTCrossNoTime2Layer,
 }
 
 

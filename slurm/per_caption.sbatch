@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs utils/per_caption.py on a GPU. Submit from the repo root; all arguments go to utils.per_caption:
-#   sbatch slurm/per_caption.sbatch --model calvet_fpasst --checkpoint checkpoints/t5_recipe1/best.pt
+#   sbatch slurm/per_caption.sbatch --model fpasst_cross --checkpoint checkpoints/t5_recipe1/best.pt
 #SBATCH --job-name=per-caption
 #SBATCH --account=torch_pr_1469_general
 #SBATCH --gres=gpu:1

@@ -10,32 +10,32 @@ Encoder: [models/fpasst.py](../../models/fpasst.py), ported from [fschmid56/Pret
 
 `DualEncoder(FPaSST())`: identical to T1 except the audio encoder.
 
-## T5: `calvet_fpasst` ([models/calvet_fpasst.py](../../models/calvet_fpasst.py))
+## T5: `fpasst_cross` ([models/fpasst_cross.py](../../models/fpasst_cross.py))
 
 T2's `CalvetHead` on fine tokens: per window, 250 frames average-pooled to 10 (exactly 25 frames each), 3 windows joined (30 tokens), plus the shared clip-level time encoding from [models/fine_tokens.py](../../models/fine_tokens.py) (fixed sinusoid × `TIME_ENCODING_SCALE`, a guess still to agree with T3). Seconds past the end of the audio are masked (`second_mask`).
 
-## Ablation: `calvet_fpasst_notime`
+## Ablation: `fpasst_cross_notime`
 
 T5 without the clip-level time encoding (same everything else), to test whether the encoding matters. If scores match, drop it (and T3 needs none); if lower, keep it.
 
-## Ablation: frequency augmentation (`fpasst_dual_aug`, `calvet_fpasst_notime_aug`)
+## Ablation: frequency augmentation (`fpasst_dual_aug`, `fpasst_cross_notime_aug`)
 
 T4 and T5 (without time encoding) plus PretrainedSED's two frequency augmentations, each applied with p = 0.8 per batch in training as in fPaSST's AudioSet-strong pretraining (its fine-tuning script leaves both off): filter augmentation (3–5 random frequency bands, gains of ±6 dB interpolated across them, per clip) and frequency warping (a random 60–100% slice of the mel bins stretched back to 128, per batch). Neither touches time, so timing captions stay true. Separate table from recipe 1.
 
 ## Ablations on T5 without time encoding: token rate and head depth
 
-- `calvet_fpasst_notime_5tps`: 5 audio tokens per second (average of 5 frames = 0.2 s), 150 per clip, masked per 0.2 s.
-- `calvet_fpasst_notime_2layer`: `CalvetHead2`, a second cross-attention layer whose queries are each caption token's layer-1 output plus its own text projection (residual), with its own projections; then the paper's final projection and score. No norm or feed-forward, like the paper.
+- `fpasst_cross_notime_5tps`: 5 audio tokens per second (average of 5 frames = 0.2 s), 150 per clip, masked per 0.2 s.
+- `fpasst_cross_notime_2layer`: `CalvetHead2`, a second cross-attention layer whose queries are each caption token's layer-1 output plus its own text projection (residual), with its own projections; then the paper's final projection and score. No norm or feed-forward, like the paper.
 
-Compare with `calvet_fpasst_notime` (val 30.41). Separate table from recipe 1.
+Compare with `fpasst_cross_notime` (val 30.41). Separate table from recipe 1.
 
 ## Training and evaluation (recipe 1, unchanged settings)
 
 ```bash
 sbatch slurm/train.sbatch fpasst_dual t4_recipe1
-sbatch slurm/train.sbatch calvet_fpasst t5_recipe1
+sbatch slurm/train.sbatch fpasst_cross t5_recipe1
 sbatch slurm/evaluate.sbatch --model fpasst_dual --checkpoint checkpoints/t4_recipe1/best.pt --record
-sbatch slurm/evaluate.sbatch --model calvet_fpasst --checkpoint checkpoints/t5_recipe1/best.pt --record
+sbatch slurm/evaluate.sbatch --model fpasst_cross --checkpoint checkpoints/t5_recipe1/best.pt --record
 ```
 
 ## Checks

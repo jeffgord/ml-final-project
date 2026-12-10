@@ -1,6 +1,6 @@
 {
   "run": "t5_notime",
-  "model": "calvet_fpasst_notime",
+  "model": "fpasst_cross_notime",
   "recipe": 1,
   "seed": 409194,
   "started": "2026-12-08T13:21:05",

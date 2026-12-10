@@ -1,6 +1,6 @@
 # BEATs retrieval on Clotho
 
-T6 (`beats_dual`) uses the same RoBERTa-large, dual-encoder head and Recipe 1 as T1 (`primus`). T7 (`calvet_beats`) uses the project's Calvet head with fine audio tokens. The matched PaSST model for T7 is T3. T6 versus T7 measures the combined change in head and token granularity within BEATs.
+T6 (`beats_dual`) uses the same RoBERTa-large, dual-encoder head and Recipe 1 as T1 (`primus`). T7 (`beats_cross`) uses the project's Calvet head with fine audio tokens. The matched PaSST model for T7 is T3. T6 versus T7 measures the combined change in head and token granularity within BEATs.
 
 ## Submit on NYU Torch
 
@@ -26,8 +26,8 @@ export HF_HUB_OFFLINE=1
 t6=$(sbatch --parsable --dependency=afterok:"$prep" slurm/train.sbatch beats_dual t6_recipe1)
 sbatch --dependency=afterok:"$t6" slurm/evaluate.sbatch --model beats_dual --checkpoint checkpoints/t6_recipe1/best.pt --record
 
-t7=$(sbatch --parsable --dependency=afterok:"$prep" slurm/train.sbatch calvet_beats t7_recipe1)
-sbatch --dependency=afterok:"$t7" slurm/evaluate.sbatch --model calvet_beats --checkpoint checkpoints/t7_recipe1/best.pt --record
+t7=$(sbatch --parsable --dependency=afterok:"$prep" slurm/train.sbatch beats_cross t7_recipe1)
+sbatch --dependency=afterok:"$t7" slurm/evaluate.sbatch --model beats_cross --checkpoint checkpoints/t7_recipe1/best.pt --record
 ```
 
 Recipe 1 uses batch 64, seed 409194 and 20 epochs. Validation mAP@10 selects the checkpoint. Read epoch metrics in `checkpoints/<run>/history.csv` and test metrics in the root [results.csv](../../results.csv). The recorded T1 test row is `primus,t1_recipe1,1`. Training and evaluation wall times and GPU memory for BEATs still need measuring on Torch. Use the first epoch's training and validation times to check the job time limit.

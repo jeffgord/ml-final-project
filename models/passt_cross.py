@@ -1,0 +1,35 @@
+# T3: Calvet & Torre's cross-attention head (models/calvet.py) on PaSST patch tokens pooled to 4 freq x 1 per second.
+import torch.nn as nn
+
+from models.calvet import CalvetWindows
+from models.fine_tokens import TOKENS_PER_SECOND, WINDOW_SECONDS, second_mask, time_encoding
+from models.passt import SAMPLE_RATE
+
+
+class PaSSTCross(CalvetWindows):
+    """T3: T2 with fine audio tokens. Per 10 s window, PaSST's 8 freq x 62 time patch grid is average-pooled to
+    4 x 10 (1 token per second, 4 frequency rows); windows are joined (120 tokens per 30 s clip, time-major,
+    frequency fastest), the clip-level time encoding is added, and seconds past the end of the audio are masked.
+    During training, patchout drops patches; pooling averages only the kept patches of each cell by their
+    original (freq, time) position, and cells with none kept are masked. Text tokens and head are T2's."""
+
+    freq_rows = 4
+
+    def audio_tokens(self, audio, audio_length):
+        """Returns (B, 120, 768) tokens and a matching bool mask."""
+        B, n = len(audio), WINDOW_SECONDS * SAMPLE_RATE
+        _, grid, kept = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))  # (B * 3, 8, 62, D), (8, 62)
+        cells = (self.freq_rows, WINDOW_SECONDS * TOKENS_PER_SECOND)
+        x = nn.functional.adaptive_avg_pool2d(grid.permute(0, 3, 1, 2), cells)    # (B * 3, D, 4, 10)
+        weight = nn.functional.adaptive_avg_pool2d(kept[None, None].float(), cells)  # share of kept patches
+        x = (x / weight.clamp_min(1e-8)).to(grid.dtype)
+        x = x.permute(0, 3, 2, 1).reshape(B, -1, grid.shape[-1])                   # (B, 120, D)
+        n_seconds = x.shape[1] // self.freq_rows
+        x = x + time_encoding(n_seconds, x.shape[-1], x.device).repeat_interleave(self.freq_rows, 0).to(x.dtype)
+        mask = second_mask(audio_length, n_seconds).repeat_interleave(self.freq_rows, 1)
+        cell_kept = (weight[0, 0] > 0).T.flatten().repeat(n_seconds // cells[1])  # (120,), same order as x
+        return x, mask & cell_kept
+
+    def encode_audio(self, audio, audio_length):
+        x, mask = self.audio_tokens(audio, audio_length)
+        return x * mask[..., None]

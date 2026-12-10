@@ -95,9 +95,10 @@ class Block(nn.Module):
 class PaSST(nn.Module):
     """PaSST-S with 16x16 patches, no overlap: 8 freq x 62 time tokens per 10 s window.
 
-    forward(audio) returns (clip_embedding, tokens):
+    forward(audio) returns (clip_embedding, tokens, kept):
       clip_embedding: (B, 768), the mean of the CLS and distillation tokens
-      tokens:         (B, freq, time, 768), the patch token grid
+      tokens:         (B, 8, 62, 768), the patch token grid; patches dropped by patchout are zeros
+      kept:           (8, 62) bool, False where patchout dropped the patch (all True in eval)
     """
 
     def __init__(self, s_patchout_t=15, s_patchout_f=2, img_size=(128, 1000), embed_dim=768, depth=12,
@@ -128,14 +129,16 @@ class PaSST(nn.Module):
             x = self.mel(audio)[:, None]
         x = self.patch_embed(x)  # (B, D, F, T)
         x = x + self.time_new_pos_embed[:, :, :, :x.shape[-1]] + self.freq_new_pos_embed
+        full_f, full_t = x.shape[2], x.shape[3]
+        keep_f, keep_t = torch.arange(full_f), torch.arange(full_t)
 
         # structured patchout (training only)
         if self.training and self.s_patchout_t:
-            keep = torch.randperm(x.shape[3])[:x.shape[3] - self.s_patchout_t].sort().values
-            x = x[:, :, :, keep]
+            keep_t = torch.randperm(full_t)[:full_t - self.s_patchout_t].sort().values
+            x = x[:, :, :, keep_t]
         if self.training and self.s_patchout_f:
-            keep = torch.randperm(x.shape[2])[:x.shape[2] - self.s_patchout_f].sort().values
-            x = x[:, :, keep, :]
+            keep_f = torch.randperm(full_f)[:full_f - self.s_patchout_f].sort().values
+            x = x[:, :, keep_f, :]
 
         B, D, F, T = x.shape
         x = x.flatten(2).transpose(1, 2)
@@ -144,5 +147,10 @@ class PaSST(nn.Module):
         x = self.norm(self.blocks(torch.cat([cls, dist, x], dim=1)))
 
         clip_embedding = (x[:, 0] + x[:, 1]) / 2
-        tokens = x[:, 2:].reshape(B, F, T, D)
-        return clip_embedding, tokens
+        # put the kept patches back at their original (freq, time) positions
+        keep_f, keep_t = keep_f.to(x.device), keep_t.to(x.device)
+        tokens = x.new_zeros(B, full_f, full_t, D)
+        tokens[:, keep_f[:, None], keep_t[None]] = x[:, 2:].reshape(B, F, T, D)
+        kept = torch.zeros(full_f, full_t, dtype=torch.bool, device=x.device)
+        kept[keep_f[:, None], keep_t[None]] = True
+        return clip_embedding, tokens, kept

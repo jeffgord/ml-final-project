@@ -24,7 +24,7 @@ item = train[0]
 audio = item['audio'][None]
 length = torch.tensor([item['audio_length']], dtype=torch.float64)
 with torch.no_grad():
-    for name in ('beats_dual', 'calvet_beats'):
+    for name in ('beats_dual', 'beats_cross'):
         model = MODELS[name]().eval()
         scores = model.score(model.encode_audio(audio, length), model.encode_text(train.captions[0]))
         if scores.shape != (1, 5) or not torch.isfinite(scores).all():

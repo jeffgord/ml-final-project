@@ -65,11 +65,11 @@ We fix this list now and train it in priority order. T1–T3 alone answer the ma
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | PaSST | Dual encoder | Pooled to one vector | Core | Jeff | [models/primus.py](../models/primus.py) |
 | T2 | PaSST | Cross-attention | ≤3 window tokens (Calvet & Torre) | Core | Jeff | [models/calvet.py](../models/calvet.py) |
-| T3 | PaSST | Cross-attention | 4 freq × 1/s | Core | Jeff | not written |
+| T3 | PaSST | Cross-attention | 4 freq × 1/s | Core | Jeff | [models/passt_cross.py](../models/passt_cross.py) |
 | T4 | fPaSST | Dual encoder | Pooled to one vector | Second | Gopika | [models/fpasst_dual.py](../models/fpasst_dual.py) |
-| T5 | fPaSST | Cross-attention | 1/s | Second | Gopika | [models/calvet_fpasst.py](../models/calvet_fpasst.py) |
-| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch | Leo | [models/beats.py](../models/beats.py) |
-| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch | Leo | [models/beats.py](../models/beats.py) |
+| T5 | fPaSST | Cross-attention | 1/s | Second | Gopika | [models/fpasst_cross.py](../models/fpasst_cross.py) |
+| T6 | BEATs | Dual encoder | Pooled to one vector | Stretch | Leo | [models/beats_dual.py](../models/beats_dual.py) |
+| T7 | BEATs | Cross-attention | 4 freq × 1/s | Stretch | Leo | [models/beats_cross.py](../models/beats_cross.py) |
 
 Each encoder gets a dual-encoder version. Without it, we couldn't tell whether a better score comes from the encoder or from cross-attention.
 

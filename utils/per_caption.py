@@ -2,7 +2,7 @@
 # (utils/compare_captions.py) and paired bootstrap confidence intervals. Validation by default: decisions made
 # from this analysis must not look at the test split.
 #
-#   python -m utils.per_caption --model calvet_fpasst --checkpoint checkpoints/t5_recipe1/best.pt
+#   python -m utils.per_caption --model fpasst_cross --checkpoint checkpoints/t5_recipe1/best.pt
 #   -> analysis/t5_recipe1_val.csv
 import argparse
 import os
