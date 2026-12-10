@@ -55,10 +55,12 @@ class CalvetWindows(DualEncoder):
     10 s window (<=3 per clip, as in Calvet & Torre and the DCASE 2025 baseline); text tokens are RoBERTa's
     outputs for all caption tokens (max 32)."""
 
+    head_class = CalvetHead  # subclasses may swap the head (e.g. T3's sweep variants)
+
     def __init__(self, audio_encoder=None):
         super().__init__(PaSST().load_pretrained() if audio_encoder is None else audio_encoder)
         del self.audio_proj, self.text_proj  # the head does its own projections
-        self.head = CalvetHead()
+        self.head = self.head_class()
 
     # encode_* return token sequences with padding set to zero; score rebuilds the masks from the zeros
     # (real encoder outputs are never exactly zero), because utils/evaluate.py passes one tensor per side.

@@ -13,3 +13,25 @@ sbatch slurm/evaluate.sbatch --model passt_cross --checkpoint checkpoints/t3_rec
 ```
 
 Checks (Dec 10, CPU, random weights, stub text tokens): pooling matches a slow per-cell reference to 1e-7 with patchout rows and columns dropped; masks are right for full and half-length clips and for empty cells; a bf16 training step through a real PaSST gives finite scores and gradients in PaSST and the head; eval keeps 120 tokens for a 30 s clip and 60 for a 15 s one; T2's window tokens are unchanged by the `PaSST.forward` change. Not run on MPS: its adaptive pooling refuses non-divisible sizes (62 → 10); CUDA and CPU are fine. Not yet measured: GPU memory and time per training step.
+
+## Sweep variants (recipe 1)
+
+First part of the plan's T3 sweeps, one setting changed each, all in [models/passt_cross.py](../../models/passt_cross.py). Choose between them on validation mAP@10 (`checkpoints/<run>/history.csv`), not test; they go in a separate table from the main comparison.
+
+| Registered name | Change from `passt_cross` | Tokens per 30 s clip |
+| --- | --- | --- |
+| `passt_cross_notime` | no clip-level time encoding (as T5's `fpasst_cross_notime`) | 120 |
+| `passt_cross_1row` | 1 frequency row | 30 |
+| `passt_cross_2rows` | 2 frequency rows | 60 |
+| `passt_cross_8rows` | 8 frequency rows (no frequency pooling; a row dropped by patchout is masked) | 240 |
+| `passt_cross_05tps` | 0.5 tokens per second | 60 |
+| `passt_cross_2tps` | 2 tokens per second | 240 |
+| `passt_cross_4heads` | 4 attention heads (of 256 dims) instead of 8 | 120 |
+| `passt_cross_16heads` | 16 attention heads (of 64 dims) | 120 |
+| `passt_cross_2layer` | two-layer head, `CalvetHead2` from [models/fpasst_cross.py](../../models/fpasst_cross.py) (second attention layer, queries = layer-1 output + the token's own text projection); comparable with T5's `fpasst_cross_notime_2layer` | 120 |
+
+```bash
+for v in notime 1row 2rows 8rows 05tps 2tps 4heads 16heads 2layer; do sbatch slurm/train.sbatch passt_cross_$v t3_$v; done
+```
+
+Still to write: head type (full transformer layer vs. `CalvetHead`), 3+ layers, how word scores are combined, and pooling type (average / max / learned).

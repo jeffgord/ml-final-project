@@ -8,7 +8,9 @@ from models.calvet import CalvetWindows
 from models.fpasst_cross import (FPaSSTCross, FPaSSTCrossNoTime, FPaSSTCrossNoTime2Layer,
                                   FPaSSTCrossNoTime5tps, FPaSSTCrossNoTimeAug)
 from models.fpasst_dual import FPaSSTDual, FPaSSTDualAug
-from models.passt_cross import PaSSTCross
+from models.passt_cross import (PaSSTCross, PaSSTCross1Row, PaSSTCross2Layer, PaSSTCross2Rows, PaSSTCross2Tps,
+                                 PaSSTCross4Heads, PaSSTCross8Rows, PaSSTCross16Heads, PaSSTCrossHalfTps,
+                                 PaSSTCrossNoTime)
 from models.primus import Primus, load_salsa_checkpoint
 
 # name -> model class; add each new model here.
@@ -20,6 +22,15 @@ MODELS = {
     'primus': Primus,
     'calvet_windows': CalvetWindows,
     'passt_cross': PaSSTCross,
+    'passt_cross_notime': PaSSTCrossNoTime,
+    'passt_cross_1row': PaSSTCross1Row,
+    'passt_cross_2rows': PaSSTCross2Rows,
+    'passt_cross_8rows': PaSSTCross8Rows,
+    'passt_cross_05tps': PaSSTCrossHalfTps,
+    'passt_cross_2tps': PaSSTCross2Tps,
+    'passt_cross_4heads': PaSSTCross4Heads,
+    'passt_cross_16heads': PaSSTCross16Heads,
+    'passt_cross_2layer': PaSSTCross2Layer,
     'fpasst_dual': FPaSSTDual,
     'fpasst_cross': FPaSSTCross,
     'fpasst_cross_notime': FPaSSTCrossNoTime,

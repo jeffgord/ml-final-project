@@ -1,7 +1,10 @@
 # T3: Calvet & Torre's cross-attention head (models/calvet.py) on PaSST patch tokens pooled to 4 freq x 1 per second.
+from functools import partial
+
 import torch.nn as nn
 
-from models.calvet import CalvetWindows
+from models.calvet import CalvetHead, CalvetWindows
+from models.fpasst_cross import CalvetHead2
 from models.fine_tokens import TOKENS_PER_SECOND, WINDOW_SECONDS, second_mask, time_encoding
 from models.passt import SAMPLE_RATE
 
@@ -14,22 +17,68 @@ class PaSSTCross(CalvetWindows):
     original (freq, time) position, and cells with none kept are masked. Text tokens and head are T2's."""
 
     freq_rows = 4
+    tokens_per_second = TOKENS_PER_SECOND
+    use_time_encoding = True
 
     def audio_tokens(self, audio, audio_length):
-        """Returns (B, 120, 768) tokens and a matching bool mask."""
+        """Returns (B, 120, 768) tokens and a matching bool mask (other sizes in the sweep variants below)."""
         B, n = len(audio), WINDOW_SECONDS * SAMPLE_RATE
         _, grid, kept = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))  # (B * 3, 8, 62, D), (8, 62)
-        cells = (self.freq_rows, WINDOW_SECONDS * TOKENS_PER_SECOND)
+        cells = (self.freq_rows, int(WINDOW_SECONDS * self.tokens_per_second))
         x = nn.functional.adaptive_avg_pool2d(grid.permute(0, 3, 1, 2), cells)    # (B * 3, D, 4, 10)
         weight = nn.functional.adaptive_avg_pool2d(kept[None, None].float(), cells)  # share of kept patches
         x = (x / weight.clamp_min(1e-8)).to(grid.dtype)
         x = x.permute(0, 3, 2, 1).reshape(B, -1, grid.shape[-1])                   # (B, 120, D)
-        n_seconds = x.shape[1] // self.freq_rows
-        x = x + time_encoding(n_seconds, x.shape[-1], x.device).repeat_interleave(self.freq_rows, 0).to(x.dtype)
-        mask = second_mask(audio_length, n_seconds).repeat_interleave(self.freq_rows, 1)
-        cell_kept = (weight[0, 0] > 0).T.flatten().repeat(n_seconds // cells[1])  # (120,), same order as x
+        n_steps = x.shape[1] // self.freq_rows  # time steps per clip
+        if self.use_time_encoding:
+            pe = time_encoding(n_steps, x.shape[-1], x.device, self.tokens_per_second)
+            x = x + pe.repeat_interleave(self.freq_rows, 0).to(x.dtype)
+        mask = second_mask(audio_length, n_steps).repeat_interleave(self.freq_rows, 1)
+        cell_kept = (weight[0, 0] > 0).T.flatten().repeat(n_steps // cells[1])  # (120,), same order as x
         return x, mask & cell_kept
 
     def encode_audio(self, audio, audio_length):
         x, mask = self.audio_tokens(audio, audio_length)
         return x * mask[..., None]
+
+
+# Sweep variants (recipe 1, docs/implementation-plan.md "Hyperparameter sweeps, on T3 only"): one setting changed each.
+class PaSSTCrossNoTime(PaSSTCross):
+    """No clip-level time encoding (as T5's ablation fpasst_cross_notime)."""
+    use_time_encoding = False
+
+
+class PaSSTCross1Row(PaSSTCross):
+    freq_rows = 1
+
+
+class PaSSTCross2Rows(PaSSTCross):
+    freq_rows = 2
+
+
+class PaSSTCross8Rows(PaSSTCross):
+    """PaSST's full frequency resolution; a row dropped by patchout is masked in that step."""
+    freq_rows = 8
+
+
+class PaSSTCrossHalfTps(PaSSTCross):
+    """0.5 tokens per second (2 s each)."""
+    tokens_per_second = 0.5
+
+
+class PaSSTCross2Tps(PaSSTCross):
+    """2 tokens per second (0.5 s each, 3-4 patches)."""
+    tokens_per_second = 2
+
+
+class PaSSTCross4Heads(PaSSTCross):
+    head_class = partial(CalvetHead, heads=4)
+
+
+class PaSSTCross16Heads(PaSSTCross):
+    head_class = partial(CalvetHead, heads=16)
+
+
+class PaSSTCross2Layer(PaSSTCross):
+    """Two-layer head (CalvetHead2, models/fpasst_cross.py), comparable with T5's fpasst_cross_notime_2layer."""
+    head_class = CalvetHead2

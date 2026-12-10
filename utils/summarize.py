@@ -23,6 +23,15 @@ MODELS = {
 }
 # older or ablation versions: name -> (plan id it varies, what differs)
 VARIANTS = {
+    'passt_cross_notime': ('T3', 'no clip-level time encoding'),
+    'passt_cross_1row': ('T3', '1 frequency row'),
+    'passt_cross_2rows': ('T3', '2 frequency rows'),
+    'passt_cross_8rows': ('T3', '8 frequency rows (no frequency pooling)'),
+    'passt_cross_05tps': ('T3', '0.5 tokens/s'),
+    'passt_cross_2tps': ('T3', '2 tokens/s'),
+    'passt_cross_4heads': ('T3', '4 attention heads'),
+    'passt_cross_16heads': ('T3', '16 attention heads'),
+    'passt_cross_2layer': ('T3', '2-layer head (CalvetHead2)'),
     'beats_dual': ('T6', 'old BEATs encoder (models/beats.py), slower; same model'),
     'beats_cross': ('T7', 'old BEATs encoder, unscaled time encoding (not comparable with T3/T5)'),
     'fpasst_cross_notime': ('T5', 'no clip-level time encoding'),
