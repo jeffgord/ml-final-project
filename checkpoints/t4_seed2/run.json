@@ -1,0 +1,19 @@
+{
+  "run": "t4_seed2",
+  "model": "fpasst_dual",
+  "recipe": 1,
+  "seed": 2,
+  "started": "2026-12-11T02:25:56",
+  "commit": "bd67eb8",
+  "uncommitted_changes": false,
+  "slurm_job": "26271505",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
