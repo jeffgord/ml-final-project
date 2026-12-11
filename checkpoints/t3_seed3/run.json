@@ -1,0 +1,19 @@
+{
+  "run": "t3_seed3",
+  "model": "passt_cross",
+  "recipe": 1,
+  "seed": 3,
+  "started": "2026-12-10T14:26:32",
+  "commit": "4df5d3d",
+  "uncommitted_changes": true,
+  "slurm_job": "26230533",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "run": "t5_seed2",
+  "model": "fpasst_cross",
+  "recipe": 1,
+  "seed": 2,
+  "started": "2026-12-10T14:28:26",
+  "commit": "4df5d3d",
+  "uncommitted_changes": true,
+  "slurm_job": "26230536",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "run": "t1_patchmean",
+  "model": "primus_patchmean",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-10T14:37:28",
+  "commit": "72d0c73",
+  "uncommitted_changes": true,
+  "slurm_job": "26231286",
+  "settings": {
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
