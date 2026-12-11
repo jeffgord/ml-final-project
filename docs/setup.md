@@ -153,3 +153,18 @@ On Torch, `data/tacos.py` reads Gopika's copy at `/scratch/gk1656/ml-final-proje
     nfs4_setfacl -a "A::EVERYONE@:x" /scratch/gk1656/ml-final-project
     nfs4_setfacl -R -a "A:df:EVERYONE@:RX" /scratch/gk1656/ml-final-project/data/tacos
     nfs4_setfacl -a "A::EVERYONE@:R" /scratch/gk1656/ml-final-project/data/tacos_train_32k.hdf
+
+### TACOS event splices
+
+From your repo root on Torch, generate a small listening sample or the full extra training dataset on a CPU node:
+
+```bash
+sbatch slurm/tacos_extra.sbatch --max-pairs 8 --output data/tacos_extra/preview
+sbatch slurm/tacos_extra.sbatch
+```
+
+Inside the project Python environment the equivalent entry point is `python -m data.tacos_extra`. It reads `annotations_strong.csv` and the existing 32 kHz training cache using the shared TACOS location above. The default output is your own `data/tacos_extra/train/`. Use a fresh output directory for another build. The Slurm log reports the actual number of WAVs written.
+
+For each eligible recording in the overlap-filtered TACOS training set, a seeded sampler (default 409194) picks one pair of different event descriptions whose annotated intervals are separated by at least one second. It skips intervals outside the available audio and pairs where either description is also annotated in the other interval. Each cropped segment gets a linear fade in and out of 0.5 s (`--fade-seconds`), shortened if needed to retain a full-amplitude sample. Both orders are concatenated end to end, with no overlap or inserted silence. Each output has the sum of the two segment durations.
+
+`audio/` holds mono 32 kHz WAV files. In `manifest.csv`, each filename identifies a distinct clip with its matching caption. The two orders share a `pair_id` for tracing their origin. The manifest includes the original texts in playback order, source filename, Freesound ID, author, license, source sample ranges (start inclusive, stop exclusive), and the output join position in samples. Spot-check paired WAVs against their captions: simultaneous background sounds inside an annotated interval remain audible. This script exports a separate training dataset; the existing `--tacos` flag still loads weak captions from original recordings.
