@@ -2,6 +2,9 @@
 #
 #   python -m utils.evaluate --model primus --checkpoint weights.pt
 #   python -m utils.evaluate --salsa-checkpoint checkpoints/passt_roberta.ckpt
+#
+# With --checkpoint, the rank of each caption's correct clip is also written to <split>_ranks.txt next to the
+# checkpoint (one line per caption, caption k belongs to clip k // 5), for utils.bootstrap. Commit it with the run.
 import argparse
 import csv
 import datetime
@@ -123,8 +126,13 @@ if __name__ == '__main__':
     if args.checkpoint and not args.model:
         parser.error('--checkpoint needs --model')
     model = load_salsa(args.salsa_checkpoint) if args.salsa_checkpoint else load_model(args.model, args.checkpoint)
-    metrics = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size)
+    metrics, scores = evaluate(model.to(DEVICE), Clotho(args.split), args.batch_size, return_scores=True)
     print(json.dumps(metrics))
+    if args.checkpoint:
+        correct = scores.gather(1, torch.arange(len(scores))[:, None] // 5)
+        ranks = (scores > correct).sum(dim=1) + 1
+        with open(os.path.join(os.path.dirname(args.checkpoint), f'{args.split}_ranks.txt'), 'w') as f:
+            f.writelines(f'{r}\n' for r in ranks.tolist())
     if args.record:
         checkpoint = args.checkpoint or args.salsa_checkpoint
         record({'model': args.model or 'salsa_released', **training_run(checkpoint), 'checkpoint': checkpoint,
