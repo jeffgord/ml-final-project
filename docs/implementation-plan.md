@@ -33,6 +33,79 @@ What to expect: recipe 1's T1 is exactly salsa's Clotho-only stage 1, which scor
 
 Audio encoding is fast enough (fixed Dec 6): the slowness was the data loader's worker processes, and without them encoding the 1,045 test clips takes 6.2 s instead of 224 s. Training speed is not measured yet.
 
+## Recipe 2 revision (proposed Dec 11, not yet agreed by the team)
+
+Proposed after recipe 1 and the distillation runs finished. Where it conflicts with the recipe-2 column above, this section wins once the team agrees. Numbers are Clotho test mAP@10 from `results.csv` and `utils/bootstrap.py`.
+
+| Part | Proposal | Why |
+| --- | --- | --- |
+| Distillation | Include salsa's distillation loss (L_sup + L_dist, teacher salsa's released checkpoint). `utils/train.py` must compute the teacher's embeddings for TACOS clips too (it now refuses `--distill` with `--tacos`) | Gains were similar for every model: T1 +1.40 [0.57, 2.21], T3 +1.54 [0.85, 2.24], T5 +2.00 [1.21, 2.78] (T5 baseline seed 2 only). Difference in gains vs T1: T3 +0.14 [−0.89, 1.18], T5 +0.60 [−0.47, 1.71], so no sign that a dual-encoder teacher favors T1. Intervals cover test sampling only, not seed variation (two T1 seeds differ by 1.02) |
+| TACOS clip-level captions | Keep (as `--tacos` now) | T4 27.61 → 29.66, T5-notime 29.89 → 31.17 (single runs) |
+| Order clips | Built on the fly in the training loader from TACOS's timestamped events (`annotations_strong.csv`) and the existing `tacos_train_32k.hdf` cache: every epoch, a new event pair per eligible recording, joined in both orders. No precomputed WAVs or fixed pairs. The two clips of a pair are in the same batch, so each one's caption is the other's hard negative through the normal contrastive loss (no extra loss). Replaces the plan's "A, then B" caption on the original clip. Design below | The order is certain and is the only difference between the two clips. A recording with many events contributes a different pair each epoch. With random batches the two halves of a pair almost never meet |
+| Order caption wording | Built on the fly from templates written by us (list below), no LLM rewording. One template per pair per epoch, the same for both clips with A and B swapped, so the captions differ only in order. Some templates and whole connectives held out for the order test only | With one template the model can match word position to play order without understanding the order words; reversed templates make it read the connective. Held-out connectives test generalization to unseen order words |
+| Order test (new) | Precomputed once (fixed seed) so every model sees the same items: one pair per eligible recording of TACOS's test split (2,000 clips; `Tacos('test')` already drops the 34 that share a Freesound ID with Clotho val/eval, and the order test must also drop the 60 that share one with Clotho development, since every model trained on those; about 1,906 recordings left before requiring an eligible event pair), captions from held-out templates only. Scores per pair (2 clips × 2 captions), as CompA: audio→text (each clip scores its own caption above the other), text→audio (each caption scores its own clip above the other), group (both); chance 25%, 25%, 16.7%. Also split by template direction (play order vs reversed), since a model that only matches word position to play order passes one and fails the other. Run it on recipe-1 models as the baseline | Clotho test has few timing captions, so Clotho mAP@10 barely measures order |
+| Outside order test (new) | CompA-order (Ghosh et al., ICLR 2024; github.com/Sreyan88/CompA): 400 instances, each two clips with captions of the same words in a different order, mostly real AudioSet audio; audio on Google Drive (linked from the README), no license stated, so evaluation only. Same three scores (its `evaluation/benchmark_eval.py` computes them for 2-pair rows; the 3-pair instances it mentions aren't handled there) | Shows our order results don't depend on our own templates and TACOS. AudioTime (arXiv 2407.02857) was considered and skipped: synthesized clips, GPT captions with exact timestamps, no reversed pairs |
+| Time-restricted loss | Drop | The most complex part; the order test answers the same question more directly |
+| Clip-level time encoding | Keep for T3/T5 | Made no difference on recipe 1 (T5 30.37 / 29.50 with, 29.89 without), but recipe 1 never needed order. Without it, cross-attention cannot tell which 10 s window comes first |
+| Audio augmentation | Nothing new. Optional, fPaSST only: SpecAugment-style time and frequency masking as its counterpart of PaSST's patchout, only if a recipe-1 check on T4/T5 shows it helps | Frequency augmentation on fPaSST did not help on val (T4 27.50 vs 28.36, T5-notime 30.06 vs 30.41). Pitch shift, reverb, added noise, mixup, cropping and time shifts all contradict common Clotho captions ("high-pitched", "echoing", "in the rain", "at the end") |
+| Models | T1, T2, T3, T4, T5, all retrained with the revised recipe (`t4_tacos` and `t5_tacos` used `2-data`, so they don't count). No BEATs | BEATs (T6/T7) trails by about 2 points and is the slowest per step |
+| Still open | Number of epochs (data roughly doubles or triples). Whether to add an ablation on T1 and T3 only: revised recipe with vs. without the splices, everything else fixed, so the order clips' effect can be separated from TACOS and distillation | |
+
+### Order clips: on-the-fly design
+
+Pair selection, per recording and epoch (seeded by seed, epoch and recording, so runs are reproducible). Eligibility rules follow Leo's `data/tacos_extra.py`:
+
+- Events come from `annotations_strong.csv`, restricted to the split's recordings (overlap with Clotho val/test already dropped). Skip events outside the real audio (past the cached clip's length) and events shorter than 1 s (they would be mostly fade).
+- A pair must be separated by at least 1 s in the source, and neither event's text may also be annotated in the other's interval (otherwise the swapped caption is ambiguous). Identical texts are never paired.
+- Skip pairs whose joined length is over 30 s (the model's input length), rather than cropping an event.
+- Recordings with no eligible pair contribute nothing that epoch.
+
+Building the clip: cut both events from the 32 kHz cache, apply a 0.5 s linear fade at each end of each event (shortened for short events), and join them with no gap, as Leo's script does. A short random silence between them is an option, not the default. The rest of the clip is zero-padded to 30 s like every other clip, and its `audio_length` is the joined length.
+
+Batching: an order item is a pair (two clips, two captions) and fills two slots of a batch of 64. Every batch gets a fixed number of pairs (to be decided; enough that most batches contain several), and the rest is Clotho and TACOS clip-level captions as before. The two clips of a pair are different clips for the loss: each caption's only positive is its own clip. Don't put a pair in the same batch as the TACOS clip-level caption of the recording it came from, which describes both events and would be a false negative.
+
+Distillation: the teacher scores the spliced clips and order captions in the batch too (computed on the fly, since they change every epoch), or the distillation loss skips order items. Decide when implementing; skipping is simpler.
+
+Code: a new module for this (pair selection, splicing, templates, the order test), used by `utils/train.py` behind a flag. Leo's `data/tacos_extra.py` stays for exporting WAVs to listen to.
+
+### Order caption templates
+
+A and B are the event texts in play order: lowercase the first letter of the event that doesn't start the sentence, strip trailing periods. Every template must read correctly with any clause ("a dog barks", "a car passes by"), so nothing that needs a noun phrase ("the sound of A") or another verb form ("a dog barking"). Nothing that reads as simultaneous ("A while B", "A as B").
+
+Same order as play:
+
+- A, then B
+- A, and then B
+- A, followed by B
+- A, and afterwards B
+- A, and later B
+- A, after which B
+- A before B
+- First A, then B
+- First A, and then B
+- At first A, then B
+- In the beginning A, and at the end B
+- A, and once it stops, B
+- A, and next B
+- A, then eventually B
+
+Reversed (B mentioned first, played second):
+
+- B after A
+- After A, B
+- B, preceded by A
+- B, but before that A
+- B, and before that A
+- B once A has stopped
+- Before B, A
+- B, but first A
+- At the end B, after A
+- B only after A
+
+Still to do on the list: brainstorm more, then choose the held-out set (e.g. 3 of each direction, including whole connectives such as everything with "afterwards" or "once"). Check every template against a sample of real TACOS event texts, since some may be fragments rather than clauses.
+
+To check before training: which order words Clotho's own captions use and how often (`utils/compare_captions.py` has the regex; Clotho isn't on the local machine), to match the templates to Clotho's style.
+
 ## Audio tokens
 
 All fine-token models use the same token rate: 1 token per second, with 4 frequency rows where the encoder has them.
