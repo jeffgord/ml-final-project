@@ -26,27 +26,27 @@ DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 SHOW_PROGRESS = sys.stderr.isatty()  # progress bars only in an interactive shell, not in job logs
 
 
-def autocast():
-    return torch.autocast('cuda', dtype=torch.float16, enabled=DEVICE == 'cuda')
+def autocast(enabled=True):
+    return torch.autocast('cuda', dtype=torch.float16, enabled=enabled and DEVICE == 'cuda')
 
 
 @torch.no_grad()
-def encode_clips(model, clips, batch_size):
+def encode_clips(model, clips, batch_size, fp16=True):
     model.eval()
     out = []
     # No worker processes: reading from the HDF cache is fast, and on Python 3.14 workers made encoding ~35x slower.
     for b in tqdm(DataLoader(clips, batch_size), desc='audio', disable=not SHOW_PROGRESS):
-        with autocast():
+        with autocast(fp16):
             out.append(model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE)).float())
     return torch.cat(out)
 
 
 @torch.no_grad()
-def encode_captions(model, captions, batch_size):
+def encode_captions(model, captions, batch_size, fp16=True):
     model.eval()
     out = []
     for i in tqdm(range(0, len(captions), batch_size), desc='text', disable=not SHOW_PROGRESS):
-        with autocast():
+        with autocast(fp16):
             out.append(model.encode_text(captions[i:i + batch_size]).float())
     return torch.cat(out)
 
