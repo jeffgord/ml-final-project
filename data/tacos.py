@@ -22,6 +22,18 @@ DATA_DIR = SHARED_DATA_DIR if os.path.isdir(os.path.join(SHARED_DATA_DIR, 'tacos
 SPLITS = {'train': 'development_split.csv', 'test': 'test_split.csv'}
 
 
+def split_files(root, split, extra_ids=()):
+    """The split's TACOS files without those whose Freesound ID is in Clotho's validation or evaluation split (or in
+    extra_ids). Returns (files as a pandas Series, the dropped files)."""
+    files = pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, SPLITS[split]))['filename']
+    ids = pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, 'metadata.csv')).set_index('filename')['freesound_id']
+    drop = set(extra_ids)
+    for s in ('validation', 'evaluation'):
+        drop |= set(pd.to_numeric(pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, f'clotho_metadata_{s}.csv'))['sound_id'], errors='coerce').dropna().astype(int))
+    overlap = files[files.map(ids).isin(drop)]
+    return files[~files.isin(overlap)], overlap
+
+
 class Tacos(torch.utils.data.Dataset):
     """One item per clip, with its weak captions (usually 1, sometimes 2). Same interface as data.clotho.Clotho:
     .files, .captions (list of lists), .audio(i) -> (waveform padded to 30 s, fraction that is real audio).
@@ -30,15 +42,9 @@ class Tacos(torch.utils.data.Dataset):
 
     def __init__(self, split='train', data_dir=DATA_DIR):
         root = os.path.join(data_dir, 'tacos')
-        files = pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, SPLITS[split]))['filename']
-        ids = pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, 'metadata.csv')).set_index('filename')['freesound_id']
-        clotho_eval = set()
-        for s in ('validation', 'evaluation'):
-            clotho_eval |= set(pd.to_numeric(pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, f'clotho_metadata_{s}.csv'))['sound_id'], errors='coerce').dropna().astype(int))
+        files, overlap = split_files(root, split)
         weak = pd.read_csv(encoding_errors="replace", filepath_or_buffer=os.path.join(root, 'annotations_weak.csv')).groupby('filename')['text'].apply(list)
-
-        overlap = files[files.map(ids).isin(clotho_eval)]
-        files = files[~files.isin(overlap) & files.isin(weak.index)]
+        files = files[files.isin(weak.index)]
         self.files = list(files)
         self.captions = [weak[f] for f in self.files]
         self.dropped_overlap = len(overlap)

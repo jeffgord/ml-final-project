@@ -101,11 +101,11 @@ def training_run(checkpoint):
     return {'run': run['run'], 'recipe': run['recipe']}
 
 
-def record(row):
-    """Appends one evaluation to results.csv."""
+def record(row, path=RESULTS_CSV):
+    """Appends one evaluation to results.csv (or another CSV of the same kind)."""
     row = {'date': datetime.datetime.now().isoformat(timespec='seconds'), **git_state(), **row}
-    new = not os.path.exists(RESULTS_CSV)
-    with open(RESULTS_CSV, 'a', newline='') as f:
+    new = not os.path.exists(path)
+    with open(path, 'a', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=list(row))
         if new:
             writer.writeheader()
