@@ -74,4 +74,5 @@ class ClothoCaptions(torch.utils.data.Dataset):
 
     def __getitem__(self, i):
         audio, length = self.clips.audio(i // 5)
-        return {'audio': audio, 'audio_length': length, 'caption': self.clips.captions[i // 5][i % 5], 'clip': i // 5}
+        return {'audio': audio, 'audio_length': length, 'caption': self.clips.captions[i // 5][i % 5], 'clip': i // 5,
+                'caption_idx': i}

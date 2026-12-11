@@ -1,6 +1,7 @@
 # Train a model on Clotho v2 with recipe 1 (see docs/implementation-plan.md): salsa's Clotho-only stage 1.
 # Adapted from references/salsa (983b450): experiments/ex_dcase24.py (training_step, update_lr,
-# default_config and the README's stage-1 command), data/data_loader.py (get_train_data_loader).
+# default_config and the README's stage-1 command), data/data_loader.py (get_train_data_loader); --distill from
+# training_step's distill_weight branch and cmd_generate_embeddings.
 #
 #   python -m utils.train --model primus --name t1_recipe1
 #
@@ -17,12 +18,13 @@ import os
 import time
 
 import torch
+import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from data.clotho import Clotho, ClothoCaptions
 from data.tacos import Tacos, TacosCaptions
-from models import MODELS
-from utils.evaluate import DEVICE, evaluate, git_state
+from models import MODELS, load_salsa
+from utils.evaluate import DEVICE, encode_captions, encode_clips, evaluate, git_state
 
 CHECKPOINT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'checkpoints')
 RECIPE = 1             # training recipe, see docs/implementation-plan.md
@@ -32,6 +34,8 @@ LR, MIN_LR = 2e-5, 1e-7
 WARMUP_EPOCHS = 1      # linear warm-up from 0
 RAMPDOWN_STOP = 15     # cosine decay from epoch 1 to 15, then MIN_LR (salsa README: rampdown_stop=15)
 TAU = 0.05             # fixed temperature
+SALSA_CHECKPOINT = os.path.join(CHECKPOINT_DIR, 'passt_roberta.ckpt')  # --distill's teacher
+DISTILL_TARGETS = os.path.join(CHECKPOINT_DIR, 'distill_salsa_clotho_train.pt')  # its cached embeddings
 
 
 def learning_rate(epoch):
@@ -49,6 +53,30 @@ def contrastive_loss(scores, clip):
     positive = clip[:, None] == clip[None, :]
     scores = scores / TAU
     return -0.5 * (scores.log_softmax(0)[positive].mean() + scores.log_softmax(1)[positive].mean())
+
+
+def teacher_embeddings(train_clips):
+    """--distill's targets: salsa's released model's normalized embeddings of every Clotho train clip (in clip
+    order) and caption (caption i of clip i // 5), as salsa's cmd_generate_embeddings. Computed once, then cached."""
+    if not os.path.exists(DISTILL_TARGETS):
+        print('Encoding Clotho train with salsa\'s checkpoint for distillation...', flush=True)
+        teacher = load_salsa(SALSA_CHECKPOINT).to(DEVICE)
+        audio = encode_clips(teacher, train_clips, 32)
+        text = encode_captions(teacher, [c for cs in train_clips.captions for c in cs], 32)
+        tmp = f'{DISTILL_TARGETS}.{os.getpid()}'  # jobs starting together each write their own, then swap it in
+        torch.save({'audio': F.normalize(audio, dim=-1).cpu(), 'text': F.normalize(text, dim=-1).cpu()}, tmp)
+        os.replace(tmp, DISTILL_TARGETS)
+        del teacher
+        torch.cuda.empty_cache()
+    return torch.load(DISTILL_TARGETS)
+
+
+def distill_loss(scores, teacher_audio, teacher_text):
+    """salsa's distillation term: cross-entropy from the student's batch scores (n_audio, n_text) to the softmax
+    of the teacher's cosine similarities over the same pairs, both divided by TAU, in both directions."""
+    target = teacher_audio @ teacher_text.T / TAU
+    scores = scores / TAU
+    return 0.5 * (F.cross_entropy(scores, target.softmax(1)) + F.cross_entropy(scores.T, target.T.softmax(1)))
 
 
 def val_loss(scores):
@@ -69,7 +97,9 @@ def minutes(seconds):
     return f'{int(seconds // 60)}m{int(seconds % 60):02d}s'
 
 
-def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS, extra_captions=None):
+def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS, extra_captions=None, distill=None):
+    """distill: teacher_embeddings(train_clips) to add distill_loss to the contrastive loss with weight 1
+    (Primus & Widmer's L_sup + L_dist), or None."""
     os.makedirs(out_dir, exist_ok=True)
     history = os.path.join(out_dir, 'history.csv')
     model.to(DEVICE)
@@ -91,7 +121,11 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS, extra_captions=
             with torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=DEVICE == 'cuda'):
                 audio = model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE))
                 text = model.encode_text(b['caption'])
-                loss = contrastive_loss(model.score(audio, text).float(), b['clip'].to(DEVICE))
+                scores = model.score(audio, text).float()
+                loss = contrastive_loss(scores, b['clip'].to(DEVICE))
+                if distill is not None:
+                    loss = loss + distill_loss(scores, distill['audio'][b['clip']].to(DEVICE),
+                                               distill['text'][b['caption_idx']].to(DEVICE))
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
@@ -130,13 +164,18 @@ if __name__ == '__main__':
     parser.add_argument('--tacos', action='store_true',
                         help="add TACOS's weak captions (data/tacos.py) to Clotho's: recipe 2's data, everything else "
                              'as recipe 1; recorded as recipe "2-data"')
+    parser.add_argument('--distill', action='store_true',
+                        help="add salsa's distillation loss with its released checkpoint as teacher (weight 1); "
+                             'recorded as recipe "1+distill"')
     args = parser.parse_args()
+    if args.distill and args.tacos:
+        parser.error('--distill has teacher targets for Clotho only')
 
     torch.manual_seed(args.seed)
     out_dir = os.path.join(CHECKPOINT_DIR, args.name)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'run.json'), 'w') as f:
-        json.dump({'run': args.name, 'model': args.model, 'recipe': '2-data' if args.tacos else RECIPE, 'seed': args.seed,
+        json.dump({'run': args.name, 'model': args.model, 'recipe': '2-data' if args.tacos else '1+distill' if args.distill else RECIPE, 'seed': args.seed,
                    'started': datetime.datetime.now().isoformat(timespec='seconds'), **git_state(),
                    'slurm_job': os.environ.get('SLURM_JOB_ID'),
                    'settings': {'batch_size': BATCH_SIZE, 'epochs': EPOCHS, 'lr': LR, 'min_lr': MIN_LR,
@@ -144,4 +183,5 @@ if __name__ == '__main__':
                   f, indent=2)
     train_clips = Clotho('train')
     extra = TacosCaptions(Tacos('train'), clip_offset=len(train_clips)) if args.tacos else None
-    train(MODELS[args.model](), train_clips, Clotho('val'), out_dir, extra_captions=extra)
+    distill = teacher_embeddings(train_clips) if args.distill else None
+    train(MODELS[args.model](), train_clips, Clotho('val'), out_dir, extra_captions=extra, distill=distill)
