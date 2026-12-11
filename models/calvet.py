@@ -32,11 +32,17 @@ class CalvetHead(nn.Module):
         """(B, L, dim) -> (B, heads, L, dim / heads)"""
         return x.unflatten(-1, (self.heads, -1)).transpose(1, 2)
 
+    def token_weights(self, text, text_mask):
+        """(n_text, N): how much each caption token's cosine counts in the score. Eq. 7: the plain mean over
+        real tokens."""
+        return text_mask.float() / text_mask.sum(-1, keepdim=True)
+
     def forward(self, audio, audio_mask, text, text_mask):
         """audio: (n_audio, M, audio_dim), text: (n_text, N, text_dim), masks True for real tokens.
         Returns (n_audio, n_text): every caption scored against every clip."""
         q = self.split(self.W_Q(self.W_q(text)))  # (n_text, h, N, d_h)
         T = nn.functional.normalize(text.float(), dim=-1)
+        w = self.token_weights(text, text_mask)
         scores = []
         for i in range(0, len(audio), AUDIO_CHUNK):
             a, a_mask = audio[i:i + AUDIO_CHUNK], audio_mask[i:i + AUDIO_CHUNK]
@@ -46,8 +52,24 @@ class CalvetHead(nn.Module):
             heads = torch.einsum('athnm,ahmd->atnhd', logits.softmax(-1), v).flatten(-2)  # (n_a, n_text, N, dim)
             H = nn.functional.normalize(self.W_o(self.W_O(heads)).float(), dim=-1)
             cos = (H * T).sum(-1)  # (n_a, n_text, N)
-            scores.append((cos * text_mask).sum(-1) / text_mask.sum(-1))  # mean over real caption tokens
+            scores.append((cos * w).sum(-1))  # weighted mean over real caption tokens
         return torch.cat(scores)
+
+
+class WeightedCalvetHead(CalvetHead):
+    """Our variant of eq. 7: each caption token's cosine is weighted by a learned importance, a linear map of
+    its RoBERTa output with a softmax over the caption's real tokens, instead of the plain mean (so words like
+    "a" or "the" can count less). The map starts at zero, so training starts from the paper's head."""
+
+    def __init__(self, text_dim=1024, audio_dim=768, dim=1024, heads=8):
+        super().__init__(text_dim, audio_dim, dim, heads)
+        self.w_t = nn.Linear(text_dim, 1)
+        nn.init.zeros_(self.w_t.weight)
+        nn.init.zeros_(self.w_t.bias)
+
+    def token_weights(self, text, text_mask):
+        logits = self.w_t(text).float().squeeze(-1)
+        return logits.masked_fill(~text_mask, float('-inf')).softmax(-1)
 
 
 class CalvetWindows(DualEncoder):

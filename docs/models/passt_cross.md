@@ -39,3 +39,7 @@ Still to write: head type (full transformer layer vs. `CalvetHead`), 3+ layers, 
 ## Diagnostic: window tokens + fine tokens (`passt_cross_windows`)
 
 T3 scores below T2 and T1 on test (29.29 vs. 29.88 and 30.43). This variant gives the same head T2's 3 window tokens (PaSST's clip embedding, the mean of CLS and distillation, per 10 s window, no time encoding, as in T2) followed by T3's 120 fine tokens, 123 keys/values per clip. If it matches or beats T2, T3's fine tokens are missing the clip-level summary PaSST's CLS/distillation tokens carry. Recipe 1, run name `t3_windows`.
+
+## Variant: learned caption-token weights (`passt_cross_weighted`, `fpasst_cross_weighted`)
+
+Calvet & Torre's score (eq. 7) is the plain mean of cos(T_i, H_i) over the caption's real tokens, so words like "a" or "the" count as much as "dog". `WeightedCalvetHead` (in `models/calvet.py`) instead weights each token by a softmax over the caption of a learned linear map of its RoBERTa output. The map starts at zero, so training starts from the paper's head. Variants exist for T3 (`passt_cross_weighted`, run `t3_weighted`) and T5 (`fpasst_cross_weighted` in `models/fpasst_cross.py`, run `t5_weighted`). Recipe 1. Seeds move test mAP@10 by up to ~1 point, so only a clearly larger gain means anything.

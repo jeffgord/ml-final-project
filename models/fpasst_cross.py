@@ -4,7 +4,7 @@ import math
 import torch
 import torch.nn as nn
 
-from models.calvet import AUDIO_CHUNK, CalvetHead
+from models.calvet import AUDIO_CHUNK, CalvetHead, WeightedCalvetHead
 from models.dual_encoder import DualEncoder
 from models.fine_tokens import TOKENS_PER_SECOND, WINDOW_SECONDS, second_mask, time_encoding
 from models.fpasst import FPaSST
@@ -109,3 +109,8 @@ class FPaSSTCrossNoTime2Layer(FPaSSTCrossNoTime):
     """T5 without time encoding, with a two-layer head (CalvetHead2)."""
 
     head_class = CalvetHead2
+
+
+class FPaSSTCrossWeighted(FPaSSTCross):
+    """T5 with learned caption-token weights in the score (models.calvet.WeightedCalvetHead)."""
+    head_class = WeightedCalvetHead

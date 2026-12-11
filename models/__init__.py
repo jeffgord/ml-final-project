@@ -6,11 +6,11 @@ from models.beats_cross import BeatsCross
 from models.beats_dual import BeatsDual
 from models.calvet import CalvetWindows
 from models.fpasst_cross import (FPaSSTCross, FPaSSTCrossNoTime, FPaSSTCrossNoTime2Layer,
-                                  FPaSSTCrossNoTime5tps, FPaSSTCrossNoTimeAug)
+                                  FPaSSTCrossNoTime5tps, FPaSSTCrossNoTimeAug, FPaSSTCrossWeighted)
 from models.fpasst_dual import FPaSSTDual, FPaSSTDualAug
 from models.passt_cross import (PaSSTCross, PaSSTCross1Row, PaSSTCross2Layer, PaSSTCross2Rows, PaSSTCross2Tps,
                                  PaSSTCross4Heads, PaSSTCross8Rows, PaSSTCross16Heads, PaSSTCrossHalfTps,
-                                 PaSSTCrossNoTime, PaSSTCrossWindows)
+                                 PaSSTCrossNoTime, PaSSTCrossWeighted, PaSSTCrossWindows)
 from models.primus import Primus, PrimusPatchMean, load_salsa_checkpoint
 
 # name -> model class; add each new model here.
@@ -33,8 +33,10 @@ MODELS = {
     'passt_cross_16heads': PaSSTCross16Heads,
     'passt_cross_2layer': PaSSTCross2Layer,
     'passt_cross_windows': PaSSTCrossWindows,
+    'passt_cross_weighted': PaSSTCrossWeighted,
     'fpasst_dual': FPaSSTDual,
     'fpasst_cross': FPaSSTCross,
+    'fpasst_cross_weighted': FPaSSTCrossWeighted,
     'fpasst_cross_notime': FPaSSTCrossNoTime,
     'fpasst_dual_aug': FPaSSTDualAug,
     'fpasst_cross_notime_aug': FPaSSTCrossNoTimeAug,

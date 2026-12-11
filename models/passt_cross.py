@@ -4,7 +4,7 @@ from functools import partial
 import torch
 import torch.nn as nn
 
-from models.calvet import CalvetHead, CalvetWindows
+from models.calvet import CalvetHead, CalvetWindows, WeightedCalvetHead
 from models.fpasst_cross import CalvetHead2
 from models.fine_tokens import TOKENS_PER_SECOND, WINDOW_SECONDS, second_mask, time_encoding
 from models.passt import SAMPLE_RATE
@@ -101,3 +101,8 @@ class PaSSTCrossWindows(PaSSTCross):
         windows = clip.reshape(len(audio), -1, clip.shape[-1]).to(fine.dtype)  # (B, 3, D)
         window_mask = second_mask(audio_length, windows.shape[1])  # window starts inside the audio, as T2's mask
         return torch.cat([windows, fine], 1), torch.cat([window_mask, fine_mask], 1)
+
+
+class PaSSTCrossWeighted(PaSSTCross):
+    """T3 with learned caption-token weights in the score (models.calvet.WeightedCalvetHead)."""
+    head_class = WeightedCalvetHead
