@@ -67,6 +67,8 @@ Batching: an order item is a pair (two clips, two captions) and fills two slots 
 
 Code: `data/order.py` (pair selection, splicing, templates, `OrderPairs` for training, the order test), used by `utils/train.py --order-pairs N` (N pairs per batch; built Dec 11, checked on CPU only). It replaced Leo's online three-source clips (`--tacos-multisound`), which had no reversed partner in the batch. Leo's `data/tacos_extra.py` stays for exporting WAVs to listen to.
 
+Recipe 2's training data is all three together, `--tacos --order-pairs N`: plain Clotho captions, plain TACOS clip-level captions, and order pairs built from TACOS's events. TACOS is used both ways because its clip-level captions help on their own (row above). The recipe-1 pilot (`t5_order8`) uses order pairs without `--tacos`, to measure their effect alone.
+
 ### Order caption templates
 
 A and B are the event texts in play order: lowercase the first letter of the event that doesn't start the sentence, strip trailing periods. Every template must read correctly with any clause ("a dog barks", "a car passes by"), so nothing that needs a noun phrase ("the sound of A") or another verb form ("a dog barking"). Nothing that reads as simultaneous ("A while B", "A as B").
