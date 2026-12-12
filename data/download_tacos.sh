@@ -10,7 +10,7 @@ mkdir -p tacos && cd tacos
 for f in metadata.csv annotations_strong.csv annotations_weak.csv development_split.csv test_split.csv; do
   wget -c "https://zenodo.org/records/15379789/files/${f}"
 done
-for split in validation evaluation; do
+for split in development validation evaluation; do
   wget -c "https://zenodo.org/records/4783391/files/clotho_metadata_${split}.csv"
 done
 if [ "$(ls -- *.mp3 2>/dev/null | wc -l)" -lt 12358 ]; then  # audio.zip unpacks its mp3s right here

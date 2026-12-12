@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 
+from data.tacos_overlap import eligible_files
 from data.tacos import DATA_DIR, Tacos
 from models.passt import SAMPLE_RATE
 
@@ -52,21 +53,45 @@ def choose_pair(events, length, rng):
     eligible = [e for e in events if e.stop <= length]
     labels = {e: labels_in(e) for e in eligible}
     pairs = [(a, b) for a, b in combinations(eligible, 2)
-             if b.start - a.stop >= SAMPLE_RATE
+             if b.start >= a.stop
              and a.text.casefold().rstrip('.!?') not in labels[b]
              and b.text.casefold().rstrip('.!?') not in labels[a]]
     return rng.choice(pairs) if pairs else None
 
 
-def faded(samples, fade_samples):
-    """Apply a linear ramp at each end, with at least one unattenuated sample."""
-    samples = samples.copy()
-    n = min(fade_samples, (len(samples) - 1) // 2)
-    if n:
-        ramp = np.arange(n, dtype=np.float32) / n
-        samples[:n] *= ramp
-        samples[-n:] *= ramp[::-1]
-    return samples
+def overlap_size(left, right, requested):
+    return min(requested, left // 2, right // 2)
+
+
+def crossfade(parts, requested):
+    """Linear overlap-add with complementary gains; reserve half of each part per join."""
+    result = parts[0].copy()
+    edge = min(requested, len(result) // 2)
+    result[:edge] *= np.arange(edge, dtype=np.float32) / max(edge, 1)
+    for left, right in zip(parts, parts[1:]):
+        n = overlap_size(len(left), len(right), requested)
+        if n:
+            weight = (np.arange(n, dtype=np.float32) + 0.5) / n
+            result[-n:] = result[-n:] * (1 - weight) + right[:n] * weight
+        result = np.concatenate((result, right[n:]))
+    edge = min(requested, len(parts[-1]) // 2)
+    if edge:
+        result[-edge:] *= np.arange(edge - 1, -1, -1, dtype=np.float32) / edge
+    return result
+
+
+TRANSITIONS = ('Then', 'Next', 'After that', 'Shortly afterward', 'Following this',
+               'A moment later', 'Soon afterward', 'In the next part')
+
+
+def linked_caption(texts, transitions):
+    sentences = [texts[0].strip().rstrip('.!?')]
+    for text, connector in zip(texts[1:], transitions):
+        clause = text.strip().rstrip('.!?')
+        if clause.startswith(('A ', 'An ', 'The ')):
+            clause = clause[0].lower() + clause[1:]
+        sentences.append(f'{connector}, {clause}')
+    return '. '.join(sentences) + '.'
 
 
 def generate(clips, output, seed=409194, fade_seconds=0.5, max_pairs=None):
@@ -79,7 +104,7 @@ def generate(clips, output, seed=409194, fade_seconds=0.5, max_pairs=None):
     root = Path(clips.root)
     sources = pd.read_csv(root / 'metadata.csv', encoding_errors='replace',
                           usecols=['filename', 'freesound_id', 'manufacturer', 'license']).set_index('filename')
-    events = read_events(root, clips.files)
+    events = read_events(root, eligible_files(sources, clips.files))
     indices = list(range(len(clips)))
     rng = random.Random(seed)
     rng.shuffle(indices)
@@ -95,7 +120,7 @@ def generate(clips, output, seed=409194, fade_seconds=0.5, max_pairs=None):
                 'filename', 'caption', 'pair_id', 'order', 'source_filename', 'freesound_id',
                 'source_author', 'source_license', 'first_text', 'first_start_sample', 'first_stop_sample',
                 'second_text', 'second_start_sample', 'second_stop_sample',
-                'join_sample', 'num_samples', 'sample_rate', 'fade_seconds'])
+                'join_sample', 'crossfade_samples', 'num_samples', 'sample_rate', 'fade_seconds'])
             writer.writeheader()
             for index in indices:
                 source = clips.files[index]
@@ -106,18 +131,20 @@ def generate(clips, output, seed=409194, fade_seconds=0.5, max_pairs=None):
                 pair = choose_pair(candidates, round(len(waveform) * fraction), rng)
                 if pair is None:
                     continue
-                segments = {e: faded(waveform[e.start:e.stop].numpy(), fade_samples) for e in pair}
+                segments = {e: waveform[e.start:e.stop].numpy() for e in pair}
+                connector = rng.choice(TRANSITIONS)
+                overlap = overlap_size(*(len(segments[e]) for e in pair), fade_samples)
                 for order, (first, second) in [('ab', pair), ('ba', pair[::-1])]:
                     filename = f'audio/{index:06d}_{order}.wav'
-                    audio = np.concatenate((segments[first], segments[second]))
+                    audio = crossfade([segments[first], segments[second]], fade_samples)
                     sf.write(staged / filename, audio, SAMPLE_RATE, subtype='FLOAT')
-                    caption = f"First, {first.text.rstrip('.!?')}. Then, {second.text.rstrip('.!?')}."
+                    caption = linked_caption([first.text, second.text], [connector])
                     writer.writerow(dict(filename=filename, caption=caption, pair_id=index, order=order,
                                          source_filename=source, freesound_id=sources.at[source, 'freesound_id'],
                                          source_author=sources.at[source, 'manufacturer'], source_license=sources.at[source, 'license'],
                                          first_text=first.text, first_start_sample=first.start, first_stop_sample=first.stop,
                                          second_text=second.text, second_start_sample=second.start, second_stop_sample=second.stop,
-                                         join_sample=len(segments[first]), num_samples=len(audio),
+                                         join_sample=len(segments[first]) - overlap, crossfade_samples=overlap, num_samples=len(audio),
                                          sample_rate=SAMPLE_RATE, fade_seconds=fade_seconds))
                 count += 1
                 if count == max_pairs:
@@ -133,7 +160,7 @@ def main():
     parser.add_argument('--output', type=Path, default=OUTPUT, help='new directory for WAVs and manifest.csv')
     parser.add_argument('--max-pairs', type=int, help='maximum source recordings (two outputs per pair)')
     parser.add_argument('--seed', type=int, default=409194)
-    parser.add_argument('--fade-seconds', type=float, default=0.5, help='fade duration at each end of each event')
+    parser.add_argument('--fade-seconds', type=float, default=0.5, help='requested crossfade duration at each join and fade at the outer edges')
     args = parser.parse_args()
     cache = Path(DATA_DIR) / 'tacos_train_32k.hdf'
     if not cache.is_file():

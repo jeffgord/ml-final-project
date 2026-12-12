@@ -101,7 +101,7 @@ class TacosCaptions(torch.utils.data.Dataset):
         c, j = self.items[i]
         audio, length = self.clips.audio(c)
         return {'audio': audio, 'audio_length': length, 'caption': self.clips.captions[c][j],
-                'clip': self.clip_offset + c}
+                'clip': self.clip_offset + c, 'caption_idx': -1}
 
 
 if __name__ == '__main__':  # builds the cache and prints a summary: python -m data.tacos
