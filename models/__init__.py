@@ -57,3 +57,6 @@ def load_salsa(path):
     model = Primus()
     load_salsa_checkpoint(model, path)
     return model
+
+from models.fpasst_cross import FPaSSTCrossOrder  # noqa: E402  order-aware T5 head
+MODELS['fpasst_cross_order'] = FPaSSTCrossOrder

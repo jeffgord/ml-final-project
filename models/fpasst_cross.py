@@ -114,3 +114,61 @@ class FPaSSTCrossNoTime2Layer(FPaSSTCrossNoTime):
 class FPaSSTCrossWeighted(FPaSSTCross):
     """T5 with learned caption-token weights in the score (models.calvet.WeightedCalvetHead)."""
     head_class = WeightedCalvetHead
+
+
+ORDER_LAMBDA = 1.0  # weight of the order penalty in the score; a fixed guess, not tuned
+
+
+def order_penalty(p, audio_mask, text_mask):
+    """How much a caption's word order disagrees with where its words look in the audio.
+
+    p: (n_a, n_text, N, M) attention of each caption token over the audio tokens (heads averaged; 0 on padding).
+    Each token's expected time is its attention-weighted audio-token index, scaled to [0, 1] over the clip's real
+    tokens. A token counts by how peaked its attention is (1 - entropy / max entropy): "dog" looking at seconds
+    3-4 counts, "the" spread over the clip does not. For every pair of counted tokens i < j in the caption, the
+    penalty grows with how much later i looks than j. Returns (n_a, n_text) in [0, 1]: 0 when the words that look
+    somewhere specific look at the audio in caption order."""
+    n_real = audio_mask.sum(-1).clamp(min=2).float()[:, None, None]             # (n_a, 1, 1)
+    pos = torch.arange(p.shape[-1], device=p.device, dtype=torch.float32)
+    t = (p * pos).sum(-1) / (n_real - 1)                                       # (n_a, n_text, N) expected time
+    entropy = -(p * p.clamp_min(1e-9).log()).sum(-1)
+    peak = (1 - entropy / n_real.log()).clamp(0, 1) * text_mask[None]           # (n_a, n_text, N)
+    N = p.shape[2]
+    before = torch.triu(torch.ones(N, N, dtype=torch.bool, device=p.device), diagonal=1)  # i earlier than j
+    pair = peak[..., :, None] * peak[..., None, :] * before                     # (n_a, n_text, N, N)
+    late = (t[..., :, None] - t[..., None, :]).clamp(min=0)                      # i looks later than j
+    # dividing by at least 0.1: with few peaked words the penalty shrinks instead of amplifying rounding noise
+    return (pair * late).sum((-1, -2)) / pair.sum((-1, -2)).clamp_min(0.1)
+
+
+class OrderCalvetHead(CalvetHead):
+    """CalvetHead whose score also checks word order: eq. 7's score minus ORDER_LAMBDA * order_penalty. Calvet's
+    score averages independent word-to-audio matches, so a caption with its events swapped scores almost the same;
+    this term lowers the score when words that come earlier in the caption attend to later audio. Uses each audio
+    token's index as its time, so it does not depend on the time encoding. Same parameters as CalvetHead."""
+
+    order_lambda = ORDER_LAMBDA
+
+    def forward(self, audio, audio_mask, text, text_mask):
+        q = self.split(self.W_Q(self.W_q(text)))  # (n_text, h, N, d_h)
+        T = nn.functional.normalize(text.float(), dim=-1)
+        w = self.token_weights(text, text_mask)
+        scores = []
+        for i in range(0, len(audio), AUDIO_CHUNK):
+            a, a_mask = audio[i:i + AUDIO_CHUNK], audio_mask[i:i + AUDIO_CHUNK]
+            k, v = self.split(self.W_K(self.W_k(a))), self.split(self.W_V(self.W_v(a)))  # (n_a, h, M, d_h)
+            logits = torch.einsum('thnd,ahmd->athnm', q, k) / math.sqrt(q.shape[-1])
+            p = logits.masked_fill(~a_mask[:, None, None, None, :], float('-inf')).softmax(-1)
+            heads = torch.einsum('athnm,ahmd->atnhd', p, v).flatten(-2)  # (n_a, n_text, N, dim)
+            H = nn.functional.normalize(self.W_o(self.W_O(heads)).float(), dim=-1)
+            cos = (H * T).sum(-1)  # (n_a, n_text, N)
+            penalty = order_penalty(p.float().mean(2), a_mask, text_mask)
+            scores.append((cos * w).sum(-1) - self.order_lambda * penalty)
+        return torch.cat(scores)
+
+
+class FPaSSTCrossOrder(FPaSSTCross):
+    """T5 (with time encoding) with the order-aware score (OrderCalvetHead). Meant to be trained with
+    --order-pairs, so it sees captions that differ only in order."""
+
+    head_class = OrderCalvetHead
