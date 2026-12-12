@@ -34,12 +34,10 @@ For either generator, source annotations can include audible background events. 
 
 ## Online training
 
-Add `--tacos-multisound` to generate three-source clips on demand. With no number it replaces eight of each 64 caption examples. Pass an integer from 1 to 63 to change the mix. Omitting the flag or passing zero uses the original loader. For the existing TACOS weak-caption T5 control and an online run with the same model:
+Training no longer uses the three-source clips: a clip and its reversed version must be in the same batch, or the model can match captions by which sounds occur and ignore their order. Instead, `--order-pairs N` (in `utils/train.py`, built in `OrderPairs` in `data/order.py`) puts N order pairs in every batch of 64: two events of one TACOS train recording, joined in both orders, captioned from one random training template with the events swapped, so each caption is the other clip's hard negative. Pairs are new every epoch and reproducible from the seed. Each epoch has as many batches as the real captions alone fill; the 2N pair clips take the place of real captions, which are drawn without replacement. The run records its recipe as e.g. `1+order8`. For a recipe-1 pilot on T5:
 
 ```bash
-sbatch slurm/train.sbatch fpasst_cross_notime t5_tacos_online8 --tacos --tacos-multisound 8
+sbatch slurm/train.sbatch fpasst_cross t5_order8 --order-pairs 8
 ```
 
-Compare against the recorded `t5_tacos` control. With both flags, real captions come from Clotho train and TACOS weak captions. With only the multisound flag the real captions come from Clotho train. Each epoch uses the control's number of full batches; synthetic slots replace real slots. Real captions are sampled without replacement within an epoch. Each epoch gets fresh deterministic splice seeds. All five caption views of a synthetic clip reconstruct the same audio and share a clip ID; the last group may contribute fewer than five examples. Validation and test still use original Clotho. Distillation supports Clotho-only targets and cannot be combined with online splices.
-
-Source indexing happens once. Audio generation uses the offline sampler and the TACOS train cache without writing WAVs or reading a preview directory. An enabled run records its mix in `run.json` and its recipe (e.g. `2-data+multisound8`). Use a fresh run name.
+Compare it with a recipe-1 T5 run on the order test (`utils/evaluate_order.py`) and Clotho test. The offline generators above are unchanged and still export WAVs for listening.

@@ -65,7 +65,7 @@ Building the clip: cut both events from the 32 kHz cache, apply a 0.5 s linear f
 Batching: an order item is a pair (two clips, two captions) and fills two slots of a batch of 64. Every batch gets a fixed number of pairs (to be decided; enough that most batches contain several), and the rest is Clotho and TACOS clip-level captions as before. The two clips of a pair are different clips for the loss: each caption's only positive is its own clip. Don't put a pair in the same batch as the TACOS clip-level caption of the recording it came from, which describes both events and would be a false negative.
 
 
-Code: a new module for this (pair selection, splicing, templates, the order test), used by `utils/train.py` behind a flag. Leo's `data/tacos_extra.py` stays for exporting WAVs to listen to.
+Code: `data/order.py` (pair selection, splicing, templates, `OrderPairs` for training, the order test), used by `utils/train.py --order-pairs N` (N pairs per batch; built Dec 11, checked on CPU only). It replaced Leo's online three-source clips (`--tacos-multisound`), which had no reversed partner in the batch. Leo's `data/tacos_extra.py` stays for exporting WAVs to listen to.
 
 ### Order caption templates
 

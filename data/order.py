@@ -1,8 +1,10 @@
 # Order pairs from TACOS's timestamped events (docs/implementation-plan.md, "Recipe 2 revision"): two events of one
 # recording, joined in both orders and captioned from a template, so the two clips and the two captions differ only
-# in order. This file has the templates and the TACOS-test order test (utils/evaluate_order.py scores it); the
-# on-the-fly training pairs will reuse pick_pair, splice and caption. Event reading and fades are Leo's
-# (data/tacos_extra.py).
+# in order. This file has the templates, the training pairs (OrderPairs, utils/train.py --order-pairs) and the
+# TACOS-test order test (utils/evaluate_order.py scores it). Event reading is Leo's (data/tacos_extra.py); faded is
+# his too, copied from data/tacos_extra.py at d9b3b38 (6d9687a replaced it with crossfades; the order-test cache was
+# built with this one, so training pairs must use it too);
+# OrderPairs.loader's batch mixing is adapted from his online multisound loader (6d9687a).
 #
 #   python -m data.order   # on Torch (CPU): writes data/tacos_order_test.csv (commit it) and builds the audio cache
 import csv
@@ -16,11 +18,12 @@ import librosa
 import numpy as np
 import pandas as pd
 import torch
+from torch.utils.data import ConcatDataset, DataLoader
 from tqdm import tqdm
 
 from data.clotho import CLIP_SECONDS, DATA_DIR as CLOTHO_DIR
 from data.tacos import DATA_DIR as TACOS_DIR, split_files
-from data.tacos_extra import Event, faded, read_events
+from data.tacos_extra import Event, read_events
 from models.passt import SAMPLE_RATE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,6 +93,18 @@ def pick_pair(events, n_samples, rng):
     return rng.choice(pairs) if pairs else None
 
 
+
+def faded(samples, fade_samples):
+    """Apply a linear ramp at each end, with at least one unattenuated sample."""
+    samples = samples.copy()
+    n = min(fade_samples, (len(samples) - 1) // 2)
+    if n:
+        ramp = np.arange(n, dtype=np.float32) / n
+        samples[:n] *= ramp
+        samples[-n:] *= ramp[::-1]
+    return samples
+
+
 def splice(waveform, first, second):
     """The two events cut from waveform (numpy, 32 kHz), each faded in and out, joined with no gap."""
     fade = round(FADE_SECONDS * SAMPLE_RATE)
@@ -120,6 +135,66 @@ def build_test_csv():
         writer.writerows(rows)
     print(f'{len(rows)} pairs from {len(files)} TACOS test recordings ({len(dropped)} dropped as Clotho overlap, '
           f'{len(files) - len(events)} without timestamped events) -> {TEST_CSV}')
+
+
+class OrderPairs(torch.utils.data.Dataset):
+    """Training order pairs from tacos (a data.tacos.Tacos): its recordings' timestamped events, its audio cache.
+    Item 2k plays pair k's two events in order, item 2k+1 reversed, captioned with the same random training template,
+    so the two clips and the two captions differ only in order. loader() picks new pairs every epoch and puts both
+    clips of a pair in one batch, where each caption is the other clip's hard negative under the contrastive loss."""
+
+    def __init__(self, tacos, pairs_per_batch, seed, clip_offset):
+        self.tacos, self.pairs_per_batch, self.seed, self.clip_offset = tacos, pairs_per_batch, seed, clip_offset
+        events = read_events(Path(tacos.root), set(tacos.files))
+        full = CLIP_SECONDS * SAMPLE_RATE
+        self.recordings = [(i, events[f]) for i, f in enumerate(tacos.files)
+                           if f in events and pick_pair(events[f], full, random.Random(0))]
+        self.picks = []  # (recording, seed) per pair of the current epoch
+        print(f'Order pairs: {len(self.recordings)} of {len(tacos)} TACOS train recordings have an eligible event pair',
+              flush=True)
+
+    def __len__(self):
+        return 2 * len(self.picks)
+
+    def __getitem__(self, i):
+        k, reverse = divmod(i, 2)
+        r, seed = self.picks[k]
+        rng = random.Random(seed)  # both items of the pair redo the same choices
+        while True:  # events past the end of the cached audio are rare; then take the next recording
+            clip, events = self.recordings[r]
+            padded, fraction = self.tacos.audio(clip)
+            x = padded[:round(fraction * len(padded))].numpy()
+            pair = pick_pair(events, len(x), rng)
+            if pair:
+                break
+            r = (r + 1) % len(self.recordings)
+        template = rng.choice(TRAIN_TEMPLATES)
+        a, b = pair[::-1] if reverse else pair
+        wave = splice(x, a, b)
+        n = CLIP_SECONDS * SAMPLE_RATE
+        audio = np.zeros(n, dtype=np.float32)
+        audio[:len(wave)] = wave
+        return {'audio': torch.from_numpy(audio), 'audio_length': len(wave) / n, 'caption': caption(template, a.text, b.text),
+                'clip': self.clip_offset + i, 'caption_idx': -1}
+
+    def loader(self, real, epoch, batch_size):
+        """One epoch: as many batches as real alone fills, each with pairs_per_batch pairs (both clips) and the rest
+        from real, drawn without replacement (so some real items wait for a later epoch). Pairs are new every epoch
+        (one per recording while enough recordings are left) and reproducible from seed and epoch."""
+        rng = random.Random(f'{self.seed}:{epoch}')
+        steps = len(real) // batch_size
+        n_pairs, n_real = steps * self.pairs_per_batch, batch_size - 2 * self.pairs_per_batch
+        recordings = range(len(self.recordings))
+        chosen = rng.sample(recordings, n_pairs) if n_pairs <= len(recordings) else rng.choices(recordings, k=n_pairs)
+        self.picks = [(r, rng.getrandbits(64)) for r in chosen]
+        real_items = rng.sample(range(len(real)), steps * n_real)
+        batches = []
+        for s in range(steps):
+            pairs = range(s * self.pairs_per_batch, (s + 1) * self.pairs_per_batch)
+            batch = real_items[s * n_real:(s + 1) * n_real] + [len(real) + 2 * k + j for k in pairs for j in (0, 1)]
+            rng.shuffle(batch)
+            batches.append(batch)
+        return DataLoader(ConcatDataset([real, self]), batch_sampler=batches)
 
 
 class TacosOrderTest(torch.utils.data.Dataset):
