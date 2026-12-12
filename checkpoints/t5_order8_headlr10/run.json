@@ -1,0 +1,21 @@
+{
+  "run": "t5_order8_headlr10",
+  "model": "fpasst_cross",
+  "recipe": "1+order8+headlr10",
+  "seed": 2,
+  "started": "2026-12-12T12:39:44",
+  "commit": "b7d4409",
+  "uncommitted_changes": false,
+  "slurm_job": "26410988",
+  "settings": {
+    "order_pairs_per_batch": 8,
+    "head_lr_mult": 10.0,
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}

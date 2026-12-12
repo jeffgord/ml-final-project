@@ -1,0 +1,20 @@
+{
+  "run": "t5_order24",
+  "model": "fpasst_cross",
+  "recipe": "1+order24",
+  "seed": 2,
+  "started": "2026-12-12T12:38:54",
+  "commit": "b7d4409",
+  "uncommitted_changes": false,
+  "slurm_job": "26410966",
+  "settings": {
+    "order_pairs_per_batch": 24,
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
