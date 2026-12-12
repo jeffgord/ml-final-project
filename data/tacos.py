@@ -89,8 +89,9 @@ class TacosCaptions(torch.utils.data.Dataset):
     """Training view: one item per (clip, weak caption), like data.clotho.ClothoCaptions. clip_offset shifts the
     clip ids past Clotho's, so the contrastive loss never treats a TACOS clip and a Clotho clip as the same."""
 
-    def __init__(self, clips, clip_offset):
+    def __init__(self, clips, clip_offset, caption_offset=None):
         self.clips = clips
+        self.caption_offset = caption_offset  # --distill: caption_idx continues after Clotho's captions
         self.items = [(c, j) for c, caps in enumerate(clips.captions) for j in range(len(caps))]
         self.clip_offset = clip_offset
 
@@ -101,7 +102,8 @@ class TacosCaptions(torch.utils.data.Dataset):
         c, j = self.items[i]
         audio, length = self.clips.audio(c)
         return {'audio': audio, 'audio_length': length, 'caption': self.clips.captions[c][j],
-                'clip': self.clip_offset + c, 'caption_idx': -1}
+                'clip': self.clip_offset + c,
+                'caption_idx': -1 if self.caption_offset is None else self.caption_offset + i}
 
 
 if __name__ == '__main__':  # builds the cache and prints a summary: python -m data.tacos

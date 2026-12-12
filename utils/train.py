@@ -37,6 +37,7 @@ RAMPDOWN_STOP = 15     # cosine decay from epoch 1 to 15, then MIN_LR (salsa REA
 TAU = 0.05             # fixed temperature
 SALSA_CHECKPOINT = os.path.join(CHECKPOINT_DIR, 'passt_roberta.ckpt')  # --distill's teacher
 DISTILL_TARGETS = os.path.join(CHECKPOINT_DIR, 'distill_salsa_clotho_train.pt')  # its cached embeddings
+DISTILL_TARGETS_TACOS = os.path.join(CHECKPOINT_DIR, 'distill_salsa_tacos_train.pt')  # same, TACOS train
 
 
 def learning_rate(epoch):
@@ -56,7 +57,25 @@ def contrastive_loss(scores, clip):
     return -0.5 * (scores.log_softmax(0)[positive].mean() + scores.log_softmax(1)[positive].mean())
 
 
-def teacher_embeddings(train_clips):
+@torch.no_grad()
+def encode_tacos(teacher, tacos, batch_size=32):
+    """The teacher's embeddings of every TACOS train clip (in clip order) and weak caption (flattened in the
+    same order as data.tacos.TacosCaptions' items)."""
+    teacher.eval()
+    audio, text = [], []
+    with torch.autocast('cuda', dtype=torch.bfloat16, enabled=torch.cuda.is_available()):
+        for i in range(0, len(tacos), batch_size):
+            xs = [tacos.audio(j) for j in range(i, min(i + batch_size, len(tacos)))]
+            a = torch.stack([x[0] for x in xs]).to(DEVICE)
+            n = torch.tensor([x[1] for x in xs], device=DEVICE)
+            audio.append(teacher.encode_audio(a, n).float().cpu())
+        captions = [c for cs in tacos.captions for c in cs]
+        for i in range(0, len(captions), batch_size):
+            text.append(teacher.encode_text(captions[i:i + batch_size]).float().cpu())
+    return torch.cat(audio), torch.cat(text)
+
+
+def teacher_embeddings(train_clips, tacos=None):
     """--distill's targets: salsa's released model's normalized embeddings of every Clotho train clip (in clip
     order) and caption (caption i of clip i // 5), as salsa's cmd_generate_embeddings. Computed once, then cached."""
     if not os.path.exists(DISTILL_TARGETS):
@@ -69,7 +88,22 @@ def teacher_embeddings(train_clips):
         os.replace(tmp, DISTILL_TARGETS)
         del teacher
         torch.cuda.empty_cache()
-    return torch.load(DISTILL_TARGETS)
+    targets = torch.load(DISTILL_TARGETS)
+    if tacos is not None:  # TACOS after Clotho: clip ids and caption_idx continue after Clotho's
+        if not os.path.exists(DISTILL_TARGETS_TACOS):
+            print('Encoding TACOS train with salsa\'s checkpoint for distillation...', flush=True)
+            teacher = load_salsa(SALSA_CHECKPOINT).to(DEVICE)
+            audio, text = encode_tacos(teacher, tacos)
+            tmp = f'{DISTILL_TARGETS_TACOS}.{os.getpid()}'
+            torch.save({'audio': F.normalize(audio, dim=-1), 'text': F.normalize(text, dim=-1)}, tmp)
+            os.replace(tmp, DISTILL_TARGETS_TACOS)
+            del teacher
+            torch.cuda.empty_cache()
+        extra = torch.load(DISTILL_TARGETS_TACOS)
+        assert len(extra['audio']) == len(tacos), f'{DISTILL_TARGETS_TACOS} is stale; delete it and rerun'
+        assert len(extra['text']) == sum(len(c) for c in tacos.captions), f'{DISTILL_TARGETS_TACOS} is stale'
+        targets = {k: torch.cat([targets[k], extra[k]]) for k in ('audio', 'text')}
+    return targets
 
 
 def distill_loss(scores, teacher_audio, teacher_text):
@@ -184,13 +218,15 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not 0 <= 2 * args.order_pairs < BATCH_SIZE:
         parser.error(f'--order-pairs must be between 0 and {BATCH_SIZE // 2 - 1}')
-    if args.distill and (args.tacos or args.order_pairs):
-        parser.error('--distill has teacher targets for Clotho only')
+    if args.distill and args.order_pairs:
+        parser.error('--distill has no teacher targets for order pairs')
 
     torch.manual_seed(args.seed)
     out_dir = os.path.join(CHECKPOINT_DIR, args.name)
     os.makedirs(out_dir, exist_ok=True)
-    recipe = '2-data' if args.tacos else '1+distill' if args.distill else RECIPE
+    recipe = '2-data' if args.tacos else RECIPE
+    if args.distill:
+        recipe = f'{recipe}+distill'
     if args.order_pairs:
         recipe = f'{recipe}+order{args.order_pairs}'
     if args.head_lr_mult != 1:
@@ -204,10 +240,11 @@ if __name__ == '__main__':
                   f, indent=2)
     train_clips = Clotho('train')
     tacos = Tacos('train') if args.tacos or args.order_pairs else None
-    extra = TacosCaptions(tacos, clip_offset=len(train_clips)) if args.tacos else None
+    extra = TacosCaptions(tacos, clip_offset=len(train_clips),
+                          caption_offset=5 * len(train_clips) if args.distill else None) if args.tacos else None
     online = None
     if args.order_pairs:
         online = OrderPairs(tacos, args.order_pairs, args.seed, len(train_clips) + len(tacos))
-    distill = teacher_embeddings(train_clips) if args.distill else None
+    distill = teacher_embeddings(train_clips, tacos if args.tacos else None) if args.distill else None
     train(MODELS[args.model](), train_clips, Clotho('val'), out_dir, extra_captions=extra, distill=distill, online=online,
           head_lr_mult=args.head_lr_mult)
