@@ -1,0 +1,102 @@
+# Ensembles of trained models, chosen on validation, reported once on test.
+#
+# Each model scores every caption against every clip on val and test (cached in analysis/scores/, so each model is
+# computed once). Scores are standardised per caption (dual-encoder cosines and cross-attention scores are on
+# different scales), then every subset of the given models is averaged with equal weights, with or without inverted
+# softmax (Smith et al. 2017: each clip's scores are normalised over all captions, which demotes "hub" clips that
+# score high for many captions; it uses the whole set of captions at once). The best setup on val is printed with
+# its single test number; test numbers for the other setups are never printed, so test is not used to choose.
+#
+#   python -m utils.ensemble t1=primus:/scratch/jg5837/ml-final-project/checkpoints/t1_recipe2/best.pt \
+#       t5=fpasst_cross:checkpoints/t5_tacos_distill/best.pt t3=passt_cross:/scratch/jg5837/.../t3_recipe2/best.pt
+import argparse
+import itertools
+import os
+
+import torch
+
+from data.clotho import Clotho
+from models import MODELS, load_model
+from utils.evaluate import DEVICE, evaluate, retrieval_metrics
+
+SCORE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis', 'scores')
+TEMPERATURES = [None, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]  # None = no inverted softmax
+
+
+def scores_for(name, model_name, checkpoint, split, clips, batch_size):
+    """(n_captions, n_clips) scores, cached as analysis/scores/<name>_<split>.pt."""
+    path = os.path.join(SCORE_DIR, f'{name}_{split}.pt')
+    if os.path.exists(path):
+        cached = torch.load(path)
+        assert cached['checkpoint'] == os.path.abspath(checkpoint), f'{path} was made from another checkpoint'
+        return cached['scores']
+    model = load_model(model_name, checkpoint).to(DEVICE)
+    _, s = evaluate(model, clips, batch_size, return_scores=True)
+    s = s.float().cpu()
+    os.makedirs(SCORE_DIR, exist_ok=True)
+    torch.save({'checkpoint': os.path.abspath(checkpoint), 'model': model_name, 'scores': s}, path)
+    del model
+    torch.cuda.empty_cache()
+    return s
+
+
+def standardise(s):
+    """Per caption (row): zero mean, unit spread over clips."""
+    return (s - s.mean(1, keepdim=True)) / s.std(1, keepdim=True).clamp_min(1e-6)
+
+
+def inverted_softmax(s, t):
+    """Each clip's column normalised over captions: s/t - logsumexp_captions(s/t). Ranks per caption change only
+    through the per-clip term, so clips that score high for every caption move down."""
+    return s / t - torch.logsumexp(s / t, dim=0, keepdim=True)
+
+
+def m_ap(s, target):
+    return 100 * retrieval_metrics(s, target)['mAP@10']
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('models', nargs='+', help='name=registered_model:checkpoint, e.g. t5=fpasst_cross:path/best.pt')
+    parser.add_argument('--batch-size', type=int, default=32)
+    args = parser.parse_args()
+
+    specs = []
+    for m in args.models:
+        name, rest = m.split('=', 1)
+        model_name, checkpoint = rest.split(':', 1)
+        assert model_name in MODELS, f'unknown model {model_name}'
+        specs.append((name, model_name, checkpoint))
+
+    data = {}
+    for split in ('val', 'test'):
+        clips = Clotho(split)
+        target = torch.arange(len(clips)).repeat_interleave(5)
+        data[split] = (target, {n: standardise(scores_for(n, m, c, split, clips, args.batch_size)) for n, m, c in specs})
+
+    names = [n for n, _, _ in specs]
+    target, val = data['val']
+    rows = []
+    for k in range(1, len(names) + 1):
+        for subset in itertools.combinations(names, k):
+            s = sum(val[n] for n in subset) / len(subset)
+            for t in TEMPERATURES:
+                rows.append((m_ap(s if t is None else inverted_softmax(s, t), target), subset, t))
+    rows.sort(key=lambda r: -r[0])
+
+    print('Validation mAP@10 (chosen on this split; test is printed only for the best setup):')
+    singles = {r[1][0]: r[0] for r in rows if len(r[1]) == 1 and r[2] is None}
+    for n in names:
+        print(f'  single {n:<12} {singles[n]:.2f}')
+    print('  top setups:')
+    for v, subset, t in rows[:10]:
+        print(f'    {v:.2f}  {" + ".join(subset):<40} inverted softmax: {"off" if t is None else f"t={t}"}')
+
+    best_v, best_subset, best_t = rows[0]
+    target, test = data['test']
+    s = sum(test[n] for n in best_subset) / len(best_subset)
+    if best_t is not None:
+        s = inverted_softmax(s, best_t)
+    print(f'\nChosen on val: {" + ".join(best_subset)}, inverted softmax {"off" if best_t is None else f"t={best_t}"} '
+          f'(val {best_v:.2f})')
+    print(f'TEST mAP@10: {m_ap(s, target):.2f}')
