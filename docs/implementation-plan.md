@@ -33,7 +33,7 @@ What to expect: recipe 1's T1 is exactly salsa's Clotho-only stage 1, which scor
 
 Audio encoding is fast enough (fixed Dec 6): the slowness was the data loader's worker processes, and without them encoding the 1,045 test clips takes 6.2 s instead of 224 s. Training speed is not measured yet.
 
-## Recipe 2 revision (proposed Dec 11, not yet agreed by the team)
+## Recipe 2 revision (proposed Dec 11, adopted Dec 12)
 
 Proposed after recipe 1 and the distillation runs finished. Where it conflicts with the recipe-2 column above, this section wins once the team agrees. Numbers are Clotho test mAP@10 from `results.csv` and `utils/bootstrap.py`.
 
@@ -49,7 +49,7 @@ Proposed after recipe 1 and the distillation runs finished. Where it conflicts w
 | Clip-level time encoding | Keep for T3/T5 | Made no difference on recipe 1 (T5 30.37 / 29.50 with, 29.89 without), but recipe 1 never needed order. Without it, cross-attention cannot tell which 10 s window comes first |
 | Audio augmentation | Nothing new. Optional, fPaSST only: SpecAugment-style time and frequency masking as its counterpart of PaSST's patchout, only if a recipe-1 check on T4/T5 shows it helps | Frequency augmentation on fPaSST did not help on val (T4 27.50 vs 28.36, T5-notime 30.06 vs 30.41). Pitch shift, reverb, added noise, mixup, cropping and time shifts all contradict common Clotho captions ("high-pitched", "echoing", "in the rain", "at the end") |
 | Models | T1, T2, T3, T4, T5, all retrained with the revised recipe (`t4_tacos` and `t5_tacos` used `2-data`, so they don't count). No BEATs | BEATs (T6/T7) trails by about 2 points and is the slowest per step |
-| Still open | Number of epochs (data roughly doubles or triples). Whether to add an ablation on T1 and T3 only: revised recipe with vs. without the splices, everything else fixed, so the order clips' effect can be separated from TACOS and distillation | |
+| Settled Dec 12 | 20 epochs, `--tacos --order-pairs 8`, default seed 409194, runs `t1_recipe2` … `t5_recipe2` (recorded as `2-data+order8`). No extra ablation runs: `t4_tacos`/`t5_tacos` already give TACOS without order pairs for T4/T5 | The pilot `t5_order8` learned no order (see below), so these runs may all be order-blind; two pilots test whether order can be learned at all |
 
 ### Order clips: on-the-fly design
 
@@ -67,7 +67,7 @@ Batching: an order item is a pair (two clips, two captions) and fills two slots 
 
 Code: `data/order.py` (pair selection, splicing, templates, `OrderPairs` for training, the order test), used by `utils/train.py --order-pairs N` (N pairs per batch; built Dec 11, checked on CPU only). It replaced Leo's online three-source clips (`--tacos-multisound`), which had no reversed partner in the batch. Leo's `data/tacos_extra.py` stays for exporting WAVs to listen to.
 
-Recipe 2's training data is all three together, `--tacos --order-pairs N`: plain Clotho captions, plain TACOS clip-level captions, and order pairs built from TACOS's events. TACOS is used both ways because its clip-level captions help on their own (row above). The recipe-1 pilot (`t5_order8`) uses order pairs without `--tacos`, to measure their effect alone.
+Recipe 2's training data is all three together, `--tacos --order-pairs N`: plain Clotho captions, plain TACOS clip-level captions, and order pairs built from TACOS's events. TACOS is used both ways because its clip-level captions help on their own (row above). The recipe-1 pilot (`t5_order8`) uses order pairs without `--tacos`, to measure their effect alone. Result (Dec 12): still order-blind (comparisons 49.6%, group 0%), Clotho test mAP@10 30.53 (vs 29.99 for `t5_seed2`, same seed). It did not even fit the training pairs: final train loss 0.53 vs 0.35 for `t5_seed2`, about the ln 2 × 16/64 ≈ 0.17 an order-blind model pays on the order slots. Follow-up pilots, same seed and data: `t5_order24` (24 pairs per batch) and `t5_order8_headlr10` (`--head-lr-mult 10`: 10× learning rate for everything outside the pretrained encoders, which the recipe table allows if new layers learn slowly). If one learns order, rerun recipe 2 with its setting.
 
 ### Order caption templates
 

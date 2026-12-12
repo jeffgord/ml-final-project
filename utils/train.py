@@ -98,13 +98,18 @@ def minutes(seconds):
     return f'{int(seconds // 60)}m{int(seconds % 60):02d}s'
 
 
-def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS, extra_captions=None, distill=None, online=None):
+def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS, extra_captions=None, distill=None, online=None,
+          head_lr_mult=1.0):
     """distill: teacher_embeddings(train_clips) to add distill_loss to the contrastive loss with weight 1
-    (Primus & Widmer's L_sup + L_dist), or None."""
+    (Primus & Widmer's L_sup + L_dist), or None. head_lr_mult scales the learning rate of every parameter outside
+    the pretrained audio and text encoders (projections, cross-attention heads, time encodings)."""
     os.makedirs(out_dir, exist_ok=True)
     history = os.path.join(out_dir, 'history.csv')
     model.to(DEVICE)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.0)
+    pretrained = [p for n, p in model.named_parameters() if n.startswith(('audio_encoder.', 'text_encoder.'))]
+    new = [p for n, p in model.named_parameters() if not n.startswith(('audio_encoder.', 'text_encoder.'))]
+    optimizer = torch.optim.AdamW([{'params': pretrained, 'mult': 1.0}, {'params': new, 'mult': head_lr_mult}],
+                                  lr=LR, weight_decay=0.0)
     # No worker processes: on HPC's Python 3.14 they made data loading far slower (see AGENTS.md).
     captions = ClothoCaptions(train_clips)
     if extra_captions is not None:  # recipe 2's data: more (audio, caption) pairs, clip ids past Clotho's
@@ -120,7 +125,7 @@ def train(model, train_clips, val_clips, out_dir, epochs=EPOCHS, extra_captions=
         start, losses = time.time(), []
         for step, b in enumerate(loader):
             for group in optimizer.param_groups:
-                group['lr'] = learning_rate(epoch - 1 + step / len(loader))
+                group['lr'] = group['mult'] * learning_rate(epoch - 1 + step / len(loader))
             with torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=DEVICE == 'cuda'):
                 audio = model.encode_audio(b['audio'].to(DEVICE), b['audio_length'].to(DEVICE))
                 text = model.encode_text(b['caption'])
@@ -170,6 +175,9 @@ if __name__ == '__main__':
     parser.add_argument('--order-pairs', type=int, default=0, metavar='N',
                         help='put N order pairs (data/order.py: two TACOS events in both orders, 2N clips) in every '
                              'batch in place of real captions; recorded as recipe "<recipe>+order<N>"')
+    parser.add_argument('--head-lr-mult', type=float, default=1.0, metavar='M',
+                        help='multiply the learning rate of everything outside the pretrained encoders by M; recorded '
+                             'as recipe "<recipe>+headlr<M>"')
     parser.add_argument('--distill', action='store_true',
                         help="add salsa's distillation loss with its released checkpoint as teacher (weight 1); "
                              'recorded as recipe "1+distill"')
@@ -185,11 +193,13 @@ if __name__ == '__main__':
     recipe = '2-data' if args.tacos else '1+distill' if args.distill else RECIPE
     if args.order_pairs:
         recipe = f'{recipe}+order{args.order_pairs}'
+    if args.head_lr_mult != 1:
+        recipe = f'{recipe}+headlr{args.head_lr_mult:g}'
     with open(os.path.join(out_dir, 'run.json'), 'w') as f:
         json.dump({'run': args.name, 'model': args.model, 'recipe': recipe, 'seed': args.seed,
                    'started': datetime.datetime.now().isoformat(timespec='seconds'), **git_state(),
                    'slurm_job': os.environ.get('SLURM_JOB_ID'),
-                   'settings': {'order_pairs_per_batch': args.order_pairs, 'batch_size': BATCH_SIZE, 'epochs': EPOCHS, 'lr': LR, 'min_lr': MIN_LR,
+                   'settings': {'order_pairs_per_batch': args.order_pairs, 'head_lr_mult': args.head_lr_mult, 'batch_size': BATCH_SIZE, 'epochs': EPOCHS, 'lr': LR, 'min_lr': MIN_LR,
                                 'warmup_epochs': WARMUP_EPOCHS, 'rampdown_stop': RAMPDOWN_STOP, 'tau': TAU}},
                   f, indent=2)
     train_clips = Clotho('train')
@@ -199,4 +209,5 @@ if __name__ == '__main__':
     if args.order_pairs:
         online = OrderPairs(tacos, args.order_pairs, args.seed, len(train_clips) + len(tacos))
     distill = teacher_embeddings(train_clips) if args.distill else None
-    train(MODELS[args.model](), train_clips, Clotho('val'), out_dir, extra_captions=extra, distill=distill, online=online)
+    train(MODELS[args.model](), train_clips, Clotho('val'), out_dir, extra_captions=extra, distill=distill, online=online,
+          head_lr_mult=args.head_lr_mult)
