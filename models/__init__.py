@@ -60,3 +60,6 @@ def load_salsa(path):
 
 from models.fpasst_cross import FPaSSTCrossOrder  # noqa: E402  order-aware T5 head
 MODELS['fpasst_cross_order'] = FPaSSTCrossOrder
+
+from models.fpasst_cross import FPaSSTCrossSelfAttn  # noqa: E402  T5 with self-attention among audio-refined words
+MODELS['fpasst_cross_selfattn'] = FPaSSTCrossSelfAttn

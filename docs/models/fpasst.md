@@ -29,6 +29,16 @@ T4 and T5 (without time encoding) plus PretrainedSED's two frequency augmentatio
 
 Compare with `fpasst_cross_notime` (val 30.41). Separate table from recipe 1.
 
+## Variant: `fpasst_cross_selfattn` (self-attention among caption tokens)
+
+T5 (with the clip-level time encoding) with `SelfAttnCalvetHead`. In Calvet's head each caption token attends to the audio on its own and the score averages per-token cosines, so no token can see where another token's match is in the clip, which order captions need ("A before B"). This head adds a step after cross-attention: x_i = W_O(cross-attention output) + W_q(T_i) (residual, so x_i still knows its word), then 8-head self-attention over the caption's real x_j with its own projections and a residual, y_i = x_i + W_Os(·), then the paper's W_o and eq. 7 against the raw T_i. No norm or feed-forward. W_Os starts at zero, so training starts from the one-layer head with a residual. The time encoding reaches x_i through the values, so it is kept on. Compare on val with `fpasst_cross` (`t5_recipe1`, `t5_seed2`) under recipe 1, and on the order test (needs `--order-pairs` to have any reason to learn order).
+
+```bash
+sbatch slurm/train.sbatch fpasst_cross_selfattn t5_selfattn
+```
+
+Checked on CPU (Dec 13, small random head): matches a slow per-pair implementation to 2e-8 (float32 score), padded caption tokens and audio seconds don't change scores, `AUDIO_CHUNK` doesn't change them, and every parameter gets a gradient. Not yet run on Torch (memory, speed).
+
 ## Training and evaluation (recipe 1, unchanged settings)
 
 ```bash
