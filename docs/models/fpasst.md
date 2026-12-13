@@ -42,3 +42,5 @@ sbatch slurm/evaluate.sbatch --model fpasst_cross --checkpoint checkpoints/t5_re
 
 - On CPU (Dec 7): `fpasst_strong_1.pt` loads strictly (after dropping its SED heads); outputs `(B, 768)` and `(B, 250, 768)` in eval and train mode. T4 and T5 run end to end with a stub text encoder; T5 keeps 30 tokens for a 30 s clip and 16 for 15.5 s, its pooled token equals a manual 25-frame mean plus time encoding, padded seconds don't change scores, and gradients reach the encoder and head.
 - Not done: numerical comparison against upstream's own forward pass, GPU memory and speed.
+
+For the optional T5 online three-source TACOS pilot, run `bash slurm/submit_multisound.sh` from the project root on Torch. See [TACOS Extra](../../data.md#three-source-training) for the batch mix and evaluation command.

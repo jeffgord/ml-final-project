@@ -206,7 +206,11 @@ if __name__ == '__main__':
     parser.add_argument('--tacos', action='store_true',
                         help="add TACOS's weak captions (data/tacos.py) to Clotho's: recipe 2's data, everything else "
                              'as recipe 1; recorded as recipe "2-data"')
-    parser.add_argument('--order-pairs', type=int, default=0, metavar='N',
+    splice = parser.add_mutually_exclusive_group()
+    splice.add_argument('--tacos-multisound', type=int, nargs='?', const=8, default=0, metavar='N',
+                        help='replace N real caption examples per batch with online three-source splices '
+                             '(default 8 when enabled)')
+    splice.add_argument('--order-pairs', type=int, default=0, metavar='N',
                         help='put N order pairs (data/order.py: two TACOS events in both orders, 2N clips) in every '
                              'batch in place of real captions; recorded as recipe "<recipe>+order<N>"')
     parser.add_argument('--head-lr-mult', type=float, default=1.0, metavar='M',
@@ -218,6 +222,10 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not 0 <= 2 * args.order_pairs < BATCH_SIZE:
         parser.error(f'--order-pairs must be between 0 and {BATCH_SIZE // 2 - 1}')
+    if not 0 <= args.tacos_multisound < BATCH_SIZE:
+        parser.error(f'--tacos-multisound must be between 0 and {BATCH_SIZE - 1}')
+    if args.distill and args.tacos_multisound:
+        parser.error('--distill has no teacher targets for online multisound clips')
     if args.distill and args.order_pairs:
         parser.error('--distill has no teacher targets for order pairs')
 
@@ -229,22 +237,28 @@ if __name__ == '__main__':
         recipe = f'{recipe}+distill'
     if args.order_pairs:
         recipe = f'{recipe}+order{args.order_pairs}'
+    if args.tacos_multisound:
+        recipe = f'{recipe}+multisound{args.tacos_multisound}'
     if args.head_lr_mult != 1:
         recipe = f'{recipe}+headlr{args.head_lr_mult:g}'
     with open(os.path.join(out_dir, 'run.json'), 'w') as f:
         json.dump({'run': args.name, 'model': args.model, 'recipe': recipe, 'seed': args.seed,
                    'started': datetime.datetime.now().isoformat(timespec='seconds'), **git_state(),
                    'slurm_job': os.environ.get('SLURM_JOB_ID'),
-                   'settings': {'order_pairs_per_batch': args.order_pairs, 'head_lr_mult': args.head_lr_mult, 'batch_size': BATCH_SIZE, 'epochs': EPOCHS, 'lr': LR, 'min_lr': MIN_LR,
+                   'settings': {'online_multisound_per_batch': args.tacos_multisound,
+                                'order_pairs_per_batch': args.order_pairs, 'head_lr_mult': args.head_lr_mult, 'batch_size': BATCH_SIZE, 'epochs': EPOCHS, 'lr': LR, 'min_lr': MIN_LR,
                                 'warmup_epochs': WARMUP_EPOCHS, 'rampdown_stop': RAMPDOWN_STOP, 'tau': TAU}},
                   f, indent=2)
     train_clips = Clotho('train')
-    tacos = Tacos('train') if args.tacos or args.order_pairs else None
+    tacos = Tacos('train') if args.tacos or args.order_pairs or args.tacos_multisound else None
     extra = TacosCaptions(tacos, clip_offset=len(train_clips),
                           caption_offset=5 * len(train_clips) if args.distill else None) if args.tacos else None
     online = None
     if args.order_pairs:
         online = OrderPairs(tacos, args.order_pairs, args.seed, len(train_clips) + len(tacos))
+    elif args.tacos_multisound:
+        from data.online_multisound import OnlineMix
+        online = OnlineMix(tacos, args.tacos_multisound, args.seed, len(train_clips) + len(tacos))
     distill = teacher_embeddings(train_clips, tacos if args.tacos else None) if args.distill else None
     train(MODELS[args.model](), train_clips, Clotho('val'), out_dir, extra_captions=extra, distill=distill, online=online,
           head_lr_mult=args.head_lr_mult)
