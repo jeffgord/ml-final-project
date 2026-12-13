@@ -6,7 +6,9 @@ Notes for coding agents (and teammates) working in this repo. The full plan is i
 
 NYU Machine Listening (CS-GY 6933) final project on DCASE language-based audio retrieval (text query → ranked Clotho clips). We rebuild Calvet & Torre's (DCASE 2025) cross-attention model on top of Primus & Widmer's public code ([salsa](https://github.com/OptimusPrimus/salsa)), then give the cross-attention finer audio tokens (PaSST patches, fPaSST frames, BEATs patches) instead of Calvet's ≤3 tokens per clip. Calvet & Torre released no code.
 
-## Experiment handoff (Dec 11, 2026)
+## Experiment handoff (Dec 13, 2026)
+
+- Dec 13: T5 three-source training and Clotho evaluation are complete. See [the multisound results](data.md#clotho-v2-test-results-dec-13-2026) for `t5_multisound8` (recipe `1+multisound8`) and its same-seed control.
 
 - Dec 12: recipe 2 (the revised one in the plan) is done: `t1_recipe2` … `t5_recipe2`, `--tacos --order-pairs 8`, default seed, recorded as `2-data+order8`, with Clotho test and order-test rows committed. Every model gained on Clotho test over recipe 1 (single runs, no bootstrap yet), and every model is still order-blind on the order test (comparisons 50.1–50.5%). The order pilots `t5_order8`, `t5_order24` and `t5_order8_headlr10` (recipe 1 + order pairs, seed 2) are order-blind too; details in the plan's "Recipe 2 revision". After training: `sbatch slurm/evaluate.sbatch --model M --checkpoint checkpoints/<run>/best.pt --record` and `sbatch slurm/evaluate_order.sbatch` with the same arguments.
 - Recipe 1 has Clotho test results for all seven core and optional models. Use the individual run rows in [docs/results.md](docs/results.md) for seed-specific comparisons. T1, T3 and T5 have additional seeds. The overview's single score per model is not a seed average.

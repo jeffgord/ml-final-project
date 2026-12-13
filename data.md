@@ -44,9 +44,19 @@ bash slurm/submit_multisound.sh
 sbatch slurm/evaluate.sbatch --model fpasst_cross --checkpoint checkpoints/t5_multisound8/best.pt --record
 ```
 
-This pilot uses the same fPaSST cross-attention model, default seed (409194), optimizer and number of updates as the Clotho-only T5 control. Each batch contains 56 Clotho caption examples and 8 synthetic caption examples. The loader draws a new pool of seeded three-source clips each epoch and samples their five caption views. It generates the waveform and text on demand in memory. Validation and test use the original Clotho splits. Compare test mAP@10 with the matching default-seed T5 control. Results and recipe `1+multisound8` are tracked through the usual evaluation and run files.
+This pilot uses the same fPaSST cross-attention model, default seed (409194), optimizer and number of updates as the Clotho-only T5 control. Each batch contains 56 Clotho caption examples and 8 synthetic caption examples. The loader draws a new pool of seeded three-source clips each epoch and samples their five caption views. It generates the waveform and text on demand in memory. Validation and test use the original Clotho splits.
 
 To change the mix or run name, use `sbatch slurm/train.sbatch fpasst_cross RUN --tacos-multisound N` (1–63 examples per batch). Include `--tacos` to mix real TACOS weak captions into the real-caption pool as a separate experiment. Use a different run name for each trial. The online modes are mutually exclusive; distillation has no cached teacher targets for synthetic examples. Training and Clotho evaluation accept either project-root overlay name, `conda-overlay.ext3` or `ml_final.ext3`, containing the project environment at `/ext3/env.sh`.
+
+#### Clotho v2 test results (Dec 13, 2026)
+
+For [`t5_multisound8`](checkpoints/t5_multisound8/run.json) (recipe `1+multisound8`), validation mAP@10 peaked at 30.44% in [epoch 12](checkpoints/t5_multisound8/history.csv). The table shows that checkpoint's [test metrics](results.csv) across [5,225 captions](checkpoints/t5_multisound8/test_ranks.txt).
+
+| mAP@10 (%) | R@1 (%) | R@5 (%) | R@10 (%) |
+| ---: | ---: | ---: | ---: |
+| 29.96 | 18.64 | 45.67 | 59.81 |
+
+Test mAP@10 was 0.41 percentage points lower than the Clotho-only control (`t5_recipe1`, 30.37%). Both runs used seed 409194. The evaluation recorded uncommitted changes at `a522810`.
 
 ### Paired-order training
 
