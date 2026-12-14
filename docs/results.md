@@ -131,11 +131,26 @@ Scores of several trained models, standardised per caption and averaged. Inverte
 | `fpasst_cross_selfattn` | T5 | self-attention among caption tokens after cross-attention |
 | `fpasst_cross_order` | T5 | order-aware head: attention-order penalty in the score |
 | `calvet_fpasst_notime_aug` | T5 | old name of fpasst_cross_notime_aug |
+| `passt_cross_02tps` | T3 | 0.2 tokens/s |
+| `passt_cross_02tps_max` | T3 | 0.2 tokens/s, max pooling |
+| `passt_cross_max` | T3 | max pooling |
+| `passt_cross_4tps` | T3 | 4 tokens/s |
+| `passt_cross_4tps_max` | T3 | 4 tokens/s, max pooling |
+| `fpasst_cross_02tps` | T5 | 0.2 tokens/s |
+| `fpasst_cross_02tps_max` | T5 | 0.2 tokens/s, max pooling |
+| `fpasst_cross_max` | T5 | max pooling |
+| `fpasst_cross_4tps` | T5 | 4 tokens/s |
+| `fpasst_cross_4tps_max` | T5 | 4 tokens/s, max pooling |
+| `beats2_cross_02tps` | T7 | 0.2 tokens/s |
+| `beats2_cross_02tps_max` | T7 | 0.2 tokens/s, max pooling |
+| `beats2_cross_max` | T7 | max pooling |
+| `beats2_cross_4tps` | T7 | 4 tokens/s |
+| `beats2_cross_4tps_max` | T7 | 4 tokens/s, max pooling |
 
 ## Published numbers (orientation only)
 
 | Source | mAP@10 |
 | --- | --- |
 | salsa (Primus & Widmer), Clotho-only stage 1, PaSST dual encoder | 28.20 (README) / 28.93 (paper) |
-| Calvet & Torre, Clotho-only, dual encoder / token-level attention | 30.41 / 29.58 |
+| Calvet & Toledano, Clotho-only, dual encoder / token-level attention | 30.41 / 29.58 |
 | salsa released checkpoint (Clotho + AudioCaps + WavCaps + distillation) | 40.11 (README) |

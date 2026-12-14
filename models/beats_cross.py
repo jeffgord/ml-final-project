@@ -1,4 +1,4 @@
-"""T7: Calvet & Torre's cross-attention head (models/calvet.py) on BEATs Iter3 patch tokens pooled to 4 freq x 1 per second."""
+"""T7: Calvet & Toledano's cross-attention head (models/calvet.py) on BEATs Iter3 patch tokens pooled to 4 freq x 1 per second."""
 import math
 
 import torch

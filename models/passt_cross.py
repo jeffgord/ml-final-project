@@ -1,4 +1,4 @@
-# T3: Calvet & Torre's cross-attention head (models/calvet.py) on PaSST patch tokens pooled to 4 freq x 1 per second.
+# T3: Calvet & Toledano's cross-attention head (models/calvet.py) on PaSST patch tokens pooled to 4 freq x 1 per second.
 from functools import partial
 
 import torch
@@ -19,6 +19,7 @@ class PaSSTCross(CalvetWindows):
 
     freq_rows = 4
     tokens_per_second = TOKENS_PER_SECOND
+    pool = 'avg'  # or 'max' (docs/core-study.md grid)
     use_time_encoding = True
 
     def audio_tokens(self, audio, audio_length):
@@ -29,10 +30,14 @@ class PaSSTCross(CalvetWindows):
 
     def fine_tokens(self, grid, kept, audio_length):
         B = len(audio_length)
-        cells = (self.freq_rows, int(WINDOW_SECONDS * self.tokens_per_second))
-        x = nn.functional.adaptive_avg_pool2d(grid.permute(0, 3, 1, 2), cells)    # (B * 3, D, 4, 10)
+        cells = (self.freq_rows, round(WINDOW_SECONDS * self.tokens_per_second))
         weight = nn.functional.adaptive_avg_pool2d(kept[None, None].float(), cells)  # share of kept patches
-        x = (x / weight.clamp_min(1e-8)).to(grid.dtype)
+        if self.pool == 'max':  # max over kept patches only; cells with none kept are masked below
+            x = nn.functional.adaptive_max_pool2d(grid.permute(0, 3, 1, 2).masked_fill(~kept, float('-inf')), cells)
+            x = x.masked_fill(weight == 0, 0)
+        else:
+            x = nn.functional.adaptive_avg_pool2d(grid.permute(0, 3, 1, 2), cells)    # (B * 3, D, 4, 10)
+            x = (x / weight.clamp_min(1e-8)).to(grid.dtype)
         x = x.permute(0, 3, 2, 1).reshape(B, -1, grid.shape[-1])                   # (B, 120, D)
         n_steps = x.shape[1] // self.freq_rows  # time steps per clip
         if self.use_time_encoding:

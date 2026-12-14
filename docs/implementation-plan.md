@@ -6,11 +6,11 @@ Dec 2, 2026
 
 We test whether cross-attention helps text-to-audio retrieval when the audio is split into many small tokens instead of a few big ones.
 
-Calvet & Torre (DCASE 2025) added cross-attention between caption words and audio tokens. But their audio encoder (PaSST) gave only one token per 10 s window, so a 30 s clip had at most 3 tokens. That is too coarse for captions like "a baby crying at the end." They did not release code.
+Calvet & Toledano (DCASE 2025) added cross-attention between caption words and audio tokens. But their audio encoder (PaSST) gave only one token per 10 s window, so a 30 s clip had at most 3 tokens. That is too coarse for captions like "a baby crying at the end." They did not release code.
 
 Our plan, as agreed with the professor:
 
-1. Rebuild Calvet & Torre's cross-attention on top of Primus & Widmer's public code ([salsa](https://github.com/OptimusPrimus/salsa)).
+1. Rebuild Calvet & Toledano's cross-attention on top of Primus & Widmer's public code ([salsa](https://github.com/OptimusPrimus/salsa)).
 2. Replace the 3 coarse tokens with finer tokens, and try more than one audio encoder (PaSST, fPaSST, BEATs).
 
 ## Training recipes (settled Dec 6)
@@ -20,12 +20,12 @@ We have two recipes. Recipe 1 is the bare minimum that gives us enough for the w
 
 | Decision | Recipe 1 (minimum) | Recipe 2 (nice-to-have) |
 | --- | --- | --- |
-| 1. What gets trained | Fine-tune both encoders (PaSST and RoBERTa-large) end-to-end from their pretrained weights, as salsa and Calvet & Torre do | Same |
+| 1. What gets trained | Fine-tune both encoders (PaSST and RoBERTa-large) end-to-end from their pretrained weights, as salsa and Calvet & Toledano do | Same |
 | 2. Training data | Clotho v2 training split only (3,839 clips, 19,195 captions); validation split for picking checkpoints | Clotho plus TACOS (12,358 Freesound clips, 1.6 GB on Zenodo), with clips that overlap Clotho's validation or test splits removed by Freesound ID |
 | 3. Loss | salsa's contrastive loss: both directions, temperature 0.05 (frozen), captions of the same clip count as positives. No distillation | Same contrastive loss on Clotho captions and TACOS's clip-level captions. TACOS's timed captions are used in a time-restricted version for the cross-attention models: a timed caption may only attend to the audio tokens inside its time span. Train T3 both with and without this loss and report both |
 | 4. Augmentation | salsa's only: PaSST patch dropping (15 of 62 time slices, 2 of 8 frequency rows) and random shifts of the log-mel frequency range. Because patches are dropped, T3's pooling groups output tokens by the time slice and frequency row they came from, not by their position in the shortened list (otherwise a "second 3" token can contain parts of second 4). Other encoders (fPaSST, BEATs) get their own usual regularisation | Recipe 1's, plus order captions built from TACOS: when one timed caption ends at least 1 s before another starts, join them with a template ("A, then B") as an extra caption for that clip. The reversed caption ("B, then A") is a hard negative that must score lower for the same clip. No LLM rewording, no extra audio augmentation, and never mixup or time shifting (they break timing captions) |
 | 5. Optimizer and schedule | salsa's: AdamW without weight decay, learning rate 2e-5 for every parameter (new heads included), 1 linear warm-up epoch, then cosine decay to 1e-7 by epoch 15 and 1e-7 until epoch 20 (salsa README's stage-1 command has `rampdown_stop=15`); batch 64; bfloat16 mixed precision. An epoch is one pass over captions (19,195 items, so each clip is seen 5 times), as in salsa. Only if audio encoding can't be made fast: one item per clip with a random one of its captions (5× less work, no longer comparable with salsa's 28.20). If T3's loss falls much more slowly than T1's early on, raise the learning rate of all new layers in every model, not just T3's head | Same optimizer and schedule. Number of epochs decided after measuring training speed (an epoch is at least twice as long as recipe 1's) |
-| 6. Checkpoint, seeds, tuning | Evaluate validation mAP@10 after every epoch (every 2–5 epochs if cross-attention validation turns out slow, the same for every model), keep the best checkpoint and also save the last. One seed per model, the same seed for all; training-to-training variation is not measured. Every comparison gets bootstrap confidence intervals over the test captions (free, no extra training). No tuning in the main comparison: every setting comes from salsa or Calvet & Torre. Sweeps on T3 pick settings on validation and go in a separate table | Same |
+| 6. Checkpoint, seeds, tuning | Evaluate validation mAP@10 after every epoch (every 2–5 epochs if cross-attention validation turns out slow, the same for every model), keep the best checkpoint and also save the last. One seed per model, the same seed for all; training-to-training variation is not measured. Every comparison gets bootstrap confidence intervals over the test captions (free, no extra training). No tuning in the main comparison: every setting comes from salsa or Calvet & Toledano. Sweeps on T3 pick settings on validation and go in a separate table | Same |
 
 Why no distillation: salsa's released checkpoint, the obvious teacher, is a PaSST + RoBERTa dual encoder, the same architecture as T1. T1 can copy its scores almost exactly, while the cross-attention models are pulled toward dual-encoder rankings, so distillation is not neutral between the models we compare. It costs every model about 1–2 mAP@10 (salsa's Clotho-only distillation added 1.25 with a one-model teacher, 2.32 with three).
 
@@ -126,7 +126,7 @@ How it works:
 Why these choices:
 
 - **Keep frequency rows** so PaSST and BEATs stay different from fPaSST, which has none.
-- **1 token per second** is enough to tell "at the end" from "at the start," and keeps memory low (about 120 tokens vs. ~1,500 raw patches). Calvet & Torre had to shrink their batch size for memory even with 3 tokens.
+- **1 token per second** is enough to tell "at the end" from "at the start," and keeps memory low (about 120 tokens vs. ~1,500 raw patches). Calvet & Toledano had to shrink their batch size for memory even with 3 tokens.
 - **Average pooling, not a learned pooler,** so the main comparison is about the encoder and token detail, not about how well an extra module trained.
 
 Open question: after PaSST's transformer layers, each frequency row has mixed in information from the others. Whether keeping rows helps is something our experiments will show.
@@ -138,7 +138,7 @@ We fix this list now and train it in priority order. T1–T3 alone answer the ma
 | # | Encoder | Head | Audio tokens | Priority | Owner | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | PaSST | Dual encoder | Pooled to one vector | Core | Jeff | [models/primus.py](../models/primus.py) |
-| T2 | PaSST | Cross-attention | ≤3 window tokens (Calvet & Torre) | Core | Jeff | [models/calvet.py](../models/calvet.py) |
+| T2 | PaSST | Cross-attention | ≤3 window tokens (Calvet & Toledano) | Core | Jeff | [models/calvet.py](../models/calvet.py) |
 | T3 | PaSST | Cross-attention | 4 freq × 1/s | Core | Jeff | [models/passt_cross.py](../models/passt_cross.py) |
 | T4 | fPaSST | Dual encoder | Pooled to one vector | Second | Gopika | [models/fpasst_dual.py](../models/fpasst_dual.py) |
 | T5 | fPaSST | Cross-attention | 1/s | Second | Gopika | [models/fpasst_cross.py](../models/fpasst_cross.py) |
@@ -154,7 +154,7 @@ Reference rows (not trained by us):
 
 ## Evaluation
 
-We report everything on the Clotho v2 test split (1,045 clips, 5,225 captions), the same split Primus & Widmer and Calvet & Torre use.
+We report everything on the Clotho v2 test split (1,045 clips, 5,225 captions), the same split Primus & Widmer and Calvet & Toledano use.
 
 - **Metrics:** mAP@10 (the official DCASE metric), plus R@1, R@5 and R@10.
 - **Timing subset:** test captions with timing words ("then," "followed by," "at the end"). This directly tests our motivation.
@@ -167,14 +167,7 @@ To check: that copied reference numbers (the 2024 baseline's 0.222) are on the s
 
 Only after the core models are done.
 
-**Hyperparameter sweeps, on T3 only:**
-
-- Number of cross-attention layers and heads
-- Head type: Calvet & Torre's bare head (one attention layer followed by linear maps, no residual, layer norm or feed-forward; `CalvetHead`) vs. a full transformer layer (residual connections, layer norm, feed-forward block). Their head's back-to-back linear layers add parameters but no expressive power, so this tests whether a standard layer does better with fine tokens.
-- How word-level scores are combined into one caption score (mean, max, weighted)
-- Token rate: 0.5, 1 or 2 per second
-- Frequency rows: 1, 2, 4 or 8
-- Pooling type: average vs. max vs. a small learned pooler (one learned query per 1 s × frequency-band cell). This tests whether averaging washes out short sounds.
+The hyperparameter sweeps that used to be listed here are replaced by [core-study.md](core-study.md).
 
 **Distillation (after recipe 1):** distill T1 and T3 from salsa's released checkpoint (40.08 mAP@10 in our evaluation; trained on Clotho, AudioCaps and WavCaps), storing the teacher's clip and caption embeddings once. Use the result to decide whether recipe 2 should include distillation.
 
@@ -192,4 +185,5 @@ Once recipe 1's T1 scores about 28 mAP@10, the training code works. Every later 
 
 Deadline: Dec 15.
 
-We should expect that cross-attention may not beat the dual encoder. Calvet & Torre's best single model was their dual encoder (41.66 mAP@10). The project guide says we are graded on design and analysis, not on beating SOTA, so a negative result is fine if we can explain it.
+We should expect that cross-attention may not beat the dual encoder. Calvet & Toledano's best single model was their dual encoder (41.66 mAP@10). The project guide says we are graded on design and analysis, not on beating SOTA, so a negative result is fine if we can explain it.
+

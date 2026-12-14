@@ -18,6 +18,9 @@ PATCH_BANDS = 8
 
 
 class BeatsEncoder(nn.Module):
+    time_cells = 10  # fine tokens per 10 s window; Beats2Cross sets these two for the grid in docs/core-study.md
+    pool = 'avg'     # or 'max'
+
     def __init__(self):
         super().__init__()
         if not WEIGHTS.is_file():
@@ -43,9 +46,13 @@ class BeatsEncoder(nn.Module):
             return (x.sum(1) / mask.sum(1, keepdim=True))[:, None]
         # Upstream flattens (time, frequency), with frequency varying fastest.
         grid = x.unflatten(1, (PATCH_TIMES, PATCH_BANDS)).permute(0, 3, 1, 2)
-        pooled = F.adaptive_avg_pool2d(grid, (10, 4))
-        weights = F.adaptive_avg_pool1d(valid.float()[:, None], 10)
-        return (pooled / weights.clamp_min(1e-8)[..., None]).permute(0, 2, 3, 1).flatten(1, 2)
+        weights = F.adaptive_avg_pool1d(valid.float()[:, None], self.time_cells)[..., None]
+        if self.pool == 'max':  # max over unpadded patches; all-padding cells become 0 (masked by the model)
+            pooled = F.adaptive_max_pool2d(grid.masked_fill(~valid[:, None, :, None], float('-inf')), (self.time_cells, 4))
+            pooled = pooled.masked_fill(weights == 0, 0)
+        else:
+            pooled = F.adaptive_avg_pool2d(grid, (self.time_cells, 4)) / weights.clamp_min(1e-8)
+        return pooled.permute(0, 2, 3, 1).flatten(1, 2)
 
     def forward(self, audio, audio_length, fine=False):
         windows = audio.unfold(1, WINDOW_SAMPLES, WINDOW_SAMPLES)

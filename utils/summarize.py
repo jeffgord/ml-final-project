@@ -47,10 +47,15 @@ VARIANTS = {
     'fpasst_cross_order': ('T5', 'order-aware head: attention-order penalty in the score'),
     'calvet_fpasst_notime_aug': ('T5', 'old name of fpasst_cross_notime_aug'),
 }
+# token grid (docs/core-study.md): 0.2 / 4 tokens/s and max pooling for T3, T5, T7
+for _name, _id in [('passt_cross', 'T3'), ('fpasst_cross', 'T5'), ('beats2_cross', 'T7')]:
+    for _suffix, _what in [('_02tps', '0.2 tokens/s'), ('_02tps_max', '0.2 tokens/s, max pooling'),
+                           ('_max', 'max pooling'), ('_4tps', '4 tokens/s'), ('_4tps_max', '4 tokens/s, max pooling')]:
+        VARIANTS[_name + _suffix] = (_id, _what)
 # published numbers (mAP@10 on Clotho v2 test), for orientation only: different training data or recipes
 PUBLISHED = [
     ('salsa (Primus & Widmer), Clotho-only stage 1, PaSST dual encoder', '28.20 (README) / 28.93 (paper)'),
-    ('Calvet & Torre, Clotho-only, dual encoder / token-level attention', '30.41 / 29.58'),
+    ('Calvet & Toledano, Clotho-only, dual encoder / token-level attention', '30.41 / 29.58'),
     ('salsa released checkpoint (Clotho + AudioCaps + WavCaps + distillation)', '40.11 (README)'),
 ]
 

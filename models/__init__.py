@@ -63,3 +63,12 @@ MODELS['fpasst_cross_order'] = FPaSSTCrossOrder
 
 from models.fpasst_cross import FPaSSTCrossSelfAttn  # noqa: E402  T5 with self-attention among audio-refined words
 MODELS['fpasst_cross_selfattn'] = FPaSSTCrossSelfAttn
+
+# Token grid (docs/core-study.md, stage 1): encoder x tokens per second x pooling, everything else as the baseline.
+# The baselines (1 token/s, average) are passt_cross, fpasst_cross and beats2_cross; e.g. fpasst_cross_02tps_max.
+for _base, _cls in [('passt_cross', PaSSTCross), ('fpasst_cross', FPaSSTCross), ('beats2_cross', Beats2Cross)]:
+    for _tps, _tps_name in [(0.2, '_02tps'), (1, ''), (4, '_4tps')]:
+        for _pool in ('avg', 'max'):
+            if (_tps, _pool) != (1, 'avg'):
+                _name = _base + _tps_name + ('_max' if _pool == 'max' else '')
+                MODELS[_name] = type(_name, (_cls,), {'tokens_per_second': _tps, 'pool': _pool})

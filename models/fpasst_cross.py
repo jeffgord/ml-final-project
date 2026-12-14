@@ -1,4 +1,4 @@
-# T5: Calvet & Torre's cross-attention head (models/calvet.py) on fPaSST frame tokens pooled to 1 per second.
+# T5: Calvet & Toledano's cross-attention head (models/calvet.py) on fPaSST frame tokens pooled to 1 per second.
 import math
 
 import torch
@@ -20,6 +20,7 @@ class FPaSSTCross(DualEncoder):
     use_time_encoding = True
     freq_augment = False
     tokens_per_second = TOKENS_PER_SECOND
+    pool = 'avg'  # or 'max' (docs/core-study.md grid)
     head_class = CalvetHead
 
     def __init__(self):
@@ -31,7 +32,8 @@ class FPaSSTCross(DualEncoder):
         """Returns (B, 30 * tokens_per_second, 768) tokens and a matching bool mask."""
         B, n = len(audio), WINDOW_SECONDS * SAMPLE_RATE
         frames = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))[1]  # (B * 3, 250, 768)
-        x = nn.functional.adaptive_avg_pool1d(frames.transpose(1, 2), WINDOW_SECONDS * self.tokens_per_second)
+        pool = nn.functional.adaptive_max_pool1d if self.pool == 'max' else nn.functional.adaptive_avg_pool1d
+        x = pool(frames.transpose(1, 2), round(WINDOW_SECONDS * self.tokens_per_second))
         x = x.transpose(1, 2).reshape(B, -1, frames.shape[-1])  # (B, 30, 768)
         if self.use_time_encoding:
             x = x + time_encoding(x.shape[1], x.shape[2], x.device, self.tokens_per_second).to(x.dtype)

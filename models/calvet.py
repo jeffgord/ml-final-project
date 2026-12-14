@@ -1,4 +1,4 @@
-# Calvet & Torre's cross-attention retrieval model (T2), following Calvet & Torre, "Cross-modal Attention Architectures for
+# Calvet & Toledano's cross-attention retrieval model (T2), following Calvet & Toledano, "Cross-modal Attention Architectures for
 # Language-Based Audio Retrieval" (DCASE 2025 workshop), Section 2, eqs. 1-7: their token-level model.
 # Encoders and audio tokens are T1's (models/primus.py); the head is new.
 import math
@@ -74,7 +74,7 @@ class WeightedCalvetHead(CalvetHead):
 
 class CalvetWindows(DualEncoder):
     """T2: PaSST + RoBERTa-large, fine-tuned end to end like T1. Audio tokens are PaSST's clip embedding per
-    10 s window (<=3 per clip, as in Calvet & Torre and the DCASE 2025 baseline); text tokens are RoBERTa's
+    10 s window (<=3 per clip, as in Calvet & Toledano and the DCASE 2025 baseline); text tokens are RoBERTa's
     outputs for all caption tokens (max 32)."""
 
     head_class = CalvetHead  # subclasses may swap the head (e.g. T3's sweep variants)

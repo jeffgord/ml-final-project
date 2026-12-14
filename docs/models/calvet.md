@@ -1,6 +1,6 @@
-# Calvet & Torre cross-attention, window tokens (T2)
+# Calvet & Toledano cross-attention, window tokens (T2)
 
-Calvet & Torre's token-level cross-attention model ("Cross-modal Attention Architectures for Language-Based Audio Retrieval", DCASE 2025 workshop, Section 2), on T1's encoders. Code: [models/calvet.py](../../models/calvet.py), registered as `calvet_windows`. Named after the paper rather than "cross-attention" because it is one specific, minimal head; other cross-attention heads (e.g. a full transformer layer) get their own names.
+Calvet & Toledano's token-level cross-attention model ("Cross-modal Attention Architectures for Language-Based Audio Retrieval", DCASE 2025 workshop, Section 2), on T1's encoders. Code: [models/calvet.py](../../models/calvet.py), registered as `calvet_windows`. Named after the paper rather than "cross-attention" because it is one specific, minimal head; other cross-attention heads (e.g. a full transformer layer) get their own names.
 
 - **Audio tokens:** PaSST's clip embedding (mean of CLS and distillation tokens) for each 10 s window, so 3 tokens per 30 s clip, 768-dim. Windows past the end of the clip are masked out. These are the same window embeddings T1 averages.
 - **Text tokens:** RoBERTa-large's output for every caption token (lowercased, punctuation removed, max 32 tokens, as in T1 and the paper), 1024-dim. Padding is masked out.
