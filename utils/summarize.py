@@ -47,6 +47,13 @@ VARIANTS = {
     'fpasst_cross_order': ('T5', 'order-aware head: attention-order penalty in the score'),
     'calvet_fpasst_notime_aug': ('T5', 'old name of fpasst_cross_notime_aug'),
 }
+VARIANTS.update({  # stage-2 head variants on T5 (docs/core-study.md)
+    'fpasst_cross_4heads': ('T5', '4 attention heads'),
+    'fpasst_cross_16heads': ('T5', '16 attention heads'),
+    'fpasst_cross_2layer': ('T5', '2-layer head (CalvetHead2)'),
+    'fpasst_cross_maxagg': ('T5', 'max over caption tokens instead of mean (eq. 7)'),
+    'fpasst_cross_audioq': ('T5', 'audio tokens as queries, caption tokens as keys/values'),
+})
 # token grid (docs/core-study.md): 0.2 / 4 tokens/s and max pooling for T3, T5, T7
 for _name, _id in [('passt_cross', 'T3'), ('fpasst_cross', 'T5'), ('beats2_cross', 'T7')]:
     for _suffix, _what in [('_02tps', '0.2 tokens/s'), ('_02tps_max', '0.2 tokens/s, max pooling'),

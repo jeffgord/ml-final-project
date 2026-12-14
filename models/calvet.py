@@ -37,6 +37,10 @@ class CalvetHead(nn.Module):
         real tokens."""
         return text_mask.float() / text_mask.sum(-1, keepdim=True)
 
+    def aggregate(self, cos, w):
+        """(n_a, n_text, N) cosines and (n_text, N) token weights -> (n_a, n_text) scores. Eq. 7: weighted mean."""
+        return (cos * w).sum(-1)
+
     def forward(self, audio, audio_mask, text, text_mask):
         """audio: (n_audio, M, audio_dim), text: (n_text, N, text_dim), masks True for real tokens.
         Returns (n_audio, n_text): every caption scored against every clip."""
@@ -52,7 +56,7 @@ class CalvetHead(nn.Module):
             heads = torch.einsum('athnm,ahmd->atnhd', logits.softmax(-1), v).flatten(-2)  # (n_a, n_text, N, dim)
             H = nn.functional.normalize(self.W_o(self.W_O(heads)).float(), dim=-1)
             cos = (H * T).sum(-1)  # (n_a, n_text, N)
-            scores.append((cos * w).sum(-1))  # weighted mean over real caption tokens
+            scores.append(self.aggregate(cos, w))  # weighted mean over real caption tokens
         return torch.cat(scores)
 
 
@@ -70,6 +74,43 @@ class WeightedCalvetHead(CalvetHead):
     def token_weights(self, text, text_mask):
         logits = self.w_t(text).float().squeeze(-1)
         return logits.masked_fill(~text_mask, float('-inf')).softmax(-1)
+
+
+class MaxCalvetHead(CalvetHead):
+    """Our variant of eq. 7: the score is the best-matching caption token's cosine (max over real tokens) instead
+    of the mean. Same parameters as CalvetHead."""
+
+    def aggregate(self, cos, w):
+        return cos.masked_fill(w[None] == 0, float('-inf')).max(-1).values
+
+
+class AudioQueryCalvetHead(CalvetHead):
+    """Calvet & Toledano's head with the attention direction swapped: audio tokens are the queries and caption
+    tokens the keys and values. Eqs. 1-6 with the roles of T and A exchanged (W_q now projects audio, W_k and W_v
+    text, and W_o maps back to the audio dimension), and eq. 7 becomes the mean cosine between each real audio
+    token A_j and its output H_j."""
+
+    def __init__(self, text_dim=1024, audio_dim=768, dim=1024, heads=8):
+        super().__init__(text_dim, audio_dim, dim, heads)
+        self.W_q = nn.Linear(audio_dim, dim)
+        self.W_k, self.W_v = nn.Linear(text_dim, dim), nn.Linear(text_dim, dim)
+        self.W_o = nn.Linear(dim, audio_dim)
+
+    def forward(self, audio, audio_mask, text, text_mask):
+        k, v = self.split(self.W_K(self.W_k(text))), self.split(self.W_V(self.W_v(text)))  # (n_text, h, N, d_h)
+        scores = []
+        for i in range(0, len(audio), AUDIO_CHUNK):
+            a, a_mask = audio[i:i + AUDIO_CHUNK], audio_mask[i:i + AUDIO_CHUNK]
+            q = self.split(self.W_Q(self.W_q(a)))  # (n_a, h, M, d_h)
+            logits = torch.einsum('ahmd,thnd->athmn', q, k) / math.sqrt(q.shape[-1])
+            logits = logits.masked_fill(~text_mask[None, :, None, None, :], float('-inf'))
+            heads = torch.einsum('athmn,thnd->atmhd', logits.softmax(-1), v).flatten(-2)  # (n_a, n_text, M, dim)
+            H = nn.functional.normalize(self.W_o(self.W_O(heads)).float(), dim=-1)
+            A = nn.functional.normalize(a.float(), dim=-1)
+            cos = (H * A[:, None]).sum(-1)  # (n_a, n_text, M)
+            w = a_mask.float() / a_mask.sum(-1, keepdim=True)
+            scores.append((cos * w[:, None]).sum(-1))  # mean over real audio tokens
+        return torch.cat(scores)
 
 
 class CalvetWindows(DualEncoder):

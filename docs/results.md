@@ -131,6 +131,11 @@ Scores of several trained models, standardised per caption and averaged. Inverte
 | `fpasst_cross_selfattn` | T5 | self-attention among caption tokens after cross-attention |
 | `fpasst_cross_order` | T5 | order-aware head: attention-order penalty in the score |
 | `calvet_fpasst_notime_aug` | T5 | old name of fpasst_cross_notime_aug |
+| `fpasst_cross_4heads` | T5 | 4 attention heads |
+| `fpasst_cross_16heads` | T5 | 16 attention heads |
+| `fpasst_cross_2layer` | T5 | 2-layer head (CalvetHead2) |
+| `fpasst_cross_maxagg` | T5 | max over caption tokens instead of mean (eq. 7) |
+| `fpasst_cross_audioq` | T5 | audio tokens as queries, caption tokens as keys/values |
 | `passt_cross_02tps` | T3 | 0.2 tokens/s |
 | `passt_cross_02tps_max` | T3 | 0.2 tokens/s, max pooling |
 | `passt_cross_max` | T3 | max pooling |

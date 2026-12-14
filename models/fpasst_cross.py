@@ -1,10 +1,11 @@
 # T5: Calvet & Toledano's cross-attention head (models/calvet.py) on fPaSST frame tokens pooled to 1 per second.
 import math
+from functools import partial
 
 import torch
 import torch.nn as nn
 
-from models.calvet import AUDIO_CHUNK, CalvetHead, WeightedCalvetHead
+from models.calvet import AUDIO_CHUNK, AudioQueryCalvetHead, CalvetHead, MaxCalvetHead, WeightedCalvetHead
 from models.dual_encoder import DualEncoder
 from models.fine_tokens import TOKENS_PER_SECOND, WINDOW_SECONDS, second_mask, time_encoding
 from models.fpasst import FPaSST
@@ -218,3 +219,27 @@ class FPaSSTCrossOrder(FPaSSTCross):
     --order-pairs, so it sees captions that differ only in order."""
 
     head_class = OrderCalvetHead
+
+
+# Stage-2 head variants (docs/core-study.md): T5 with time encoding (the baseline, t5_recipe1), one head setting
+# changed each. head_class partials are staticmethods: since Python 3.14 a partial binds like a method.
+class FPaSSTCross4Heads(FPaSSTCross):
+    head_class = staticmethod(partial(CalvetHead, heads=4))
+
+
+class FPaSSTCross16Heads(FPaSSTCross):
+    head_class = staticmethod(partial(CalvetHead, heads=16))
+
+
+class FPaSSTCross2Layer(FPaSSTCross):
+    head_class = CalvetHead2
+
+
+class FPaSSTCrossMaxAgg(FPaSSTCross):
+    """Score = max over caption tokens instead of eq. 7's mean (models.calvet.MaxCalvetHead)."""
+    head_class = MaxCalvetHead
+
+
+class FPaSSTCrossAudioQuery(FPaSSTCross):
+    """Audio tokens attend to caption tokens (models.calvet.AudioQueryCalvetHead)."""
+    head_class = AudioQueryCalvetHead

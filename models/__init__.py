@@ -72,3 +72,14 @@ for _base, _cls in [('passt_cross', PaSSTCross), ('fpasst_cross', FPaSSTCross), 
             if (_tps, _pool) != (1, 'avg'):
                 _name = _base + _tps_name + ('_max' if _pool == 'max' else '')
                 MODELS[_name] = type(_name, (_cls,), {'tokens_per_second': _tps, 'pool': _pool})
+
+from models.fpasst_cross import (FPaSSTCross2Layer, FPaSSTCross4Heads, FPaSSTCross16Heads,  # noqa: E402
+                                  FPaSSTCrossAudioQuery, FPaSSTCrossMaxAgg)
+# Stage-2 head variants on T5 (docs/core-study.md)
+MODELS.update({
+    'fpasst_cross_4heads': FPaSSTCross4Heads,
+    'fpasst_cross_16heads': FPaSSTCross16Heads,
+    'fpasst_cross_2layer': FPaSSTCross2Layer,
+    'fpasst_cross_maxagg': FPaSSTCrossMaxAgg,
+    'fpasst_cross_audioq': FPaSSTCrossAudioQuery,
+})
