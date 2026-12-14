@@ -43,7 +43,7 @@ Code: each encoder's cross model takes `tokens_per_second` and `pool` ('avg' or 
 
 15 new runs: 10 PaSST and fPaSST (about 1.2 h each at 1 token/s) and 5 BEATs (about 3.7 h each, `beats2_cross`); 4 tokens/s may be slower. The grid's best cell is the stage-2 baseline.
 
-After the grid: attention pooling (one learned query per output token, attending over the patches in its cell) on each encoder's best token rate, 3 runs, compared with that rate's best fixed pooling. Best rates on val: PaSST 0.2 tokens/s, fPaSST 1 token/s, BEATs pending. Code: `pool = 'attn'` in `PaSSTCross`/`FPaSSTCross` (queries zero-initialized, so training starts from average pooling; dropped patches are skipped), registered as `passt_cross_02tps_attn` and `fpasst_cross_attn`, runs `t3_02tps_attn` and `t5_attn`, submitted with `bash slurm/submit_stage2.sh passt_cross_02tps_attn:t3_02tps_attn fpasst_cross_attn:t5_attn`. Checked on CPU (Dec 14): zero queries give exactly average pooling, gradients reach the queries. BEATs needs the same in `BeatsEncoder.pool_windows` once its best rate is known.
+After the grid: attention pooling (one learned query per output token, attending over the patches in its cell) on each encoder's best token rate, 3 runs, compared with that rate's best fixed pooling. Best rates on val: PaSST 0.2 tokens/s, fPaSST 1 token/s, BEATs pending. Code: `pool = 'attn'` in `PaSSTCross`/`FPaSSTCross` (queries zero-initialized, so training starts from average pooling; dropped patches are skipped), registered as `passt_cross_02tps_attn` and `fpasst_cross_attn`, runs `t3_02tps_attn` and `t5_attn`, submitted with `bash slurm/submit_stage2.sh passt_cross_02tps_attn:t3_02tps_attn fpasst_cross_attn:t5_attn`. Checked on CPU (Dec 14): zero queries give exactly average pooling, gradients reach the queries. BEATs needs the same in `BeatsEncoder.pool_windows` once its best rate is known. Results (val): `t3_02tps_attn` 29.02 (vs 28.83 average, 29.35 max at 0.2 tokens/s), `t5_attn` 30.28 (vs 30.54 average, 30.37 max at 1 token/s).
 
 Already run, outside the grid (supporting): PaSST at 0.5 and 2 tokens/s (`t3_05tps` 28.88, `t3_2tps` 29.23), PaSST frequency rows 1 / 2 / 8 (`t3_1row` 28.88, `t3_2rows` 28.96, `t3_8rows` 28.46), time encoding off (`t3_notime` 28.94, `t5_notime` 30.41), fPaSST at 5 tokens/s without time encoding (`t5_5tps` 30.54).
 
@@ -51,13 +51,13 @@ Already run, outside the grid (supporting): PaSST at 0.5 and 2 tokens/s (`t3_05t
 
 Baseline: the best stage-1 cell, currently `t5_recipe1` (fPaSST, 1 token/s, average), unless another cell beats it by more than seed noise. Every stage-2 run uses that exact baseline.
 
-| Question | Settings | Runs | Status |
+| Question | Settings | Runs | Val mAP@10 (baseline `t5_recipe1` 30.54) |
 | --- | --- | --- | --- |
-| Heads | 4 / 8 / 16 | `t5_4heads`, `t5_16heads` | Ready |
-| Layers | 1 / 2 | `t5_2layer_time` | Ready. `t5_2layer` exists, but without time encoding (30.37 vs `t5_notime` 30.41) |
-| Aggregation over caption tokens | mean (eq. 7) / learned weights / max | `t5_weighted` (30.39), `t5_maxagg` | Weighted done, max ready |
-| Self-attention among caption tokens after cross-attention | off / on | `t5_selfattn_noskip` | Ready. The first version, `t5_selfattn` (20.86), added each word's own projection W_q(T_i) to the head's output, so the output partly matched its own word whatever the audio (at initialization the score varied ~10× less across clips than the paper head's). The fix keeps W_q(T_i) as input to the self-attention but not in the output, and starts exactly as the paper's head |
-| Attention direction | text queries (paper) / audio queries | `t5_audioq` | Ready. Audio tokens attend to caption tokens, and the score is the mean cosine between each audio token and its output, over real (unmasked) audio tokens |
+| Heads | 4 / 8 / 16 | `t5_4heads`, `t5_16heads` | 30.21, 30.25 |
+| Layers | 1 / 2 | `t5_2layer_time` | 30.75. `t5_2layer` exists, but without time encoding (30.37 vs `t5_notime` 30.41) |
+| Aggregation over caption tokens | mean (eq. 7) / learned weights / max | `t5_weighted` (30.39), `t5_maxagg` | 30.39, 29.55 |
+| Self-attention among caption tokens after cross-attention | off / on | `t5_selfattn_noskip` | 29.51. The first version, `t5_selfattn` (20.86), added each word's own projection W_q(T_i) to the head's output, so the output partly matched its own word whatever the audio (at initialization the score varied ~10× less across clips than the paper head's). The fix keeps W_q(T_i) as input to the self-attention but not in the output, and starts exactly as the paper's head |
+| Attention direction | text queries (paper) / audio queries | `t5_audioq` | 26.85. Audio tokens attend to caption tokens, and the score is the mean cosine between each audio token and its output, over real (unmasked) audio tokens |
 
 Code: `models/fpasst_cross.py` (bottom) with the new heads `MaxCalvetHead` and `AudioQueryCalvetHead` in `models/calvet.py`; registry names `fpasst_cross_4heads`, `_16heads`, `_2layer`, `_maxagg`, `_audioq`, `_selfattn_noskip`. Submit all 6 on Torch with `bash slurm/submit_stage2.sh` (skips runs that exist). Checked on CPU (Dec 13): shapes, padding masks, chunking and gradients. They are built on `t5_recipe1`'s settings; if the grid picks another cell, set its `tokens_per_second`/`pool` on these classes before submitting.
 
