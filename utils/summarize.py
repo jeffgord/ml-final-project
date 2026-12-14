@@ -1,5 +1,5 @@
-# Writes docs/results.md, an overview of every model's status and results, from results.csv and each run's
-# checkpoints/<run>/run.json and history.csv. Numbers are never typed by hand; rerun after each new result:
+# Writes docs/results.md, an overview of every model's status and results, from results.csv, ensemble_results.csv
+# (utils/ensemble.py and utils/rerank_llm.py with --record) and each run's checkpoints/<run>/run.json and history.csv. Numbers are never typed by hand; rerun after each new result:
 #   python -m utils.summarize
 # Standard library only, so it runs anywhere.
 import csv
@@ -44,6 +44,8 @@ VARIANTS = {
     'fpasst_cross_notime_2layer': ('T5', 'no time encoding, 2-layer head'),
     'fpasst_dual_aug': ('T4', 'frequency augmentation'),
     'fpasst_cross_selfattn': ('T5', 'self-attention among caption tokens after cross-attention'),
+    'fpasst_cross_order': ('T5', 'order-aware head: attention-order penalty in the score'),
+    'calvet_fpasst_notime_aug': ('T5', 'old name of fpasst_cross_notime_aug'),
 }
 # published numbers (mAP@10 on Clotho v2 test), for orientation only: different training data or recipes
 PUBLISHED = [
@@ -81,6 +83,24 @@ def load_tests():
     return rows
 
 
+def load_ensembles():
+    """Rows of ensemble_results.csv, in the order they were recorded (empty if there is none yet)."""
+    path = os.path.join(ROOT, 'ensemble_results.csv')
+    if not os.path.exists(path):
+        return []
+    with open(path, newline='') as f:
+        return list(csv.DictReader(f))
+
+
+def main_run(test_rows):
+    """The model's main recipe-1 run: the one named *_recipe1, else the first without 'seed' in its name.
+    The others (more seeds) are listed beside it rather than replacing it."""
+    for pick in (lambda r: r['run'].endswith('_recipe1'), lambda r: 'seed' not in r['run'], lambda r: True):
+        main = [r for r in test_rows if pick(r)]
+        if main:
+            return main[0]
+
+
 def main():
     runs, tests = load_runs(), load_tests()
     lines = [
@@ -107,8 +127,11 @@ def main():
             status = 'not trained yet'
         variants = ', '.join(f'`{k[0]}` {pct(r["mAP@10"])}' for k, r in tests.items()
                              if VARIANTS.get(k[0], ('',))[0] == tid and r['recipe'] == '1')
-        lines.append(f'| {tid} | `{name}` | {enc} | {head} | {tokens} | {status} | '
-                     f'{pct(test[-1]["mAP@10"]) if test else "—"} | {variants or "—"} |')
+        main = main_run(test) if test else None
+        seeds = [r for r in test if r is not main]
+        value = '—' if main is None else pct(main['mAP@10']) + (
+            f' (other seeds: {", ".join(pct(r["mAP@10"]) for r in seeds)})' if seeds else '')
+        lines.append(f'| {tid} | `{name}` | {enc} | {head} | {tokens} | {status} | {value} | {variants or "—"} |')
 
     lines += [
         '',
@@ -129,6 +152,22 @@ def main():
         commit = r['commit'] + (' (dirty)' if r['uncommitted_changes'] == 'True' else '')
         lines.append(f'| {tid} | `{model}` | {run or "—"} | {r["recipe"] or "—"} | **{pct(r["mAP@10"])}** | '
                      f'{pct(r["R@1"])} | {pct(r["R@5"])} | {pct(r["R@10"])} | {val} | {r["score_seconds"]} | {commit} |')
+
+    ensembles = load_ensembles()
+    if ensembles:
+        lines += ['', '## Ensembles and reranking', '',
+                  'Scores of several trained models, standardised per caption and averaged. Inverted softmax uses '
+                  'all test captions at once (transductive); the Qwen2-Audio-7B-Instruct reranker is zero-shot and '
+                  'scores each caption on its own. Setups, temperatures and rerank weights are chosen on val.', '',
+                  '| System | Members | Selection | Inverted softmax t | Rerank weight | Val mAP@10 | Test mAP@10 | '
+                  'R@1 | R@5 | R@10 | Commit |',
+                  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+        for r in ensembles:
+            commit = r['commit'] + (' (dirty)' if r['uncommitted_changes'] == 'True' else '')
+            val = pct(r['val_mAP@10']) if r['val_mAP@10'] not in ('', 'nan') else '—'
+            lines.append(f'| {r["system"]} | {r["members"]} | {r["selection"]} | {r["inverted_softmax"] or "—"} | '
+                         f'{r["rerank_weight"] or "—"} | {val} | **{pct(r["mAP@10"])}** | {pct(r["R@1"])} | '
+                         f'{pct(r["R@5"])} | {pct(r["R@10"])} | {commit} |')
 
     val_only = [(run, v) for run, v in runs.items() if not any(k[1] == run for k in tests)]
     if val_only:

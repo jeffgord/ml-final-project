@@ -8,7 +8,7 @@
 #
 # Validation first: every w is printed, the best is reported. Test is run separately, with that w only:
 #   python -m utils.rerank_llm --base t5tacos t3r2 --split val
-#   python -m utils.rerank_llm --base t5tacos t3r2 --split test --weight 0.5
+#   python -m utils.rerank_llm --base t5tacos t3r2 --split test --weight 0.5 --record --val-map 37.34
 #
 # LLM scores are cached in analysis/llm/ and saved as they are computed, so an interrupted job resumes.
 import argparse
@@ -19,7 +19,7 @@ import torch
 from scipy.signal import resample_poly
 
 from data.clotho import Clotho
-from utils.ensemble import SCORE_DIR, m_ap, standardise
+from utils.ensemble import SCORE_DIR, inverted_softmax, m_ap, record_ensemble, standardise
 
 LLM = 'Qwen/Qwen2-Audio-7B-Instruct'
 LLM_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis', 'llm')
@@ -28,16 +28,17 @@ PROMPT = 'Does the audio match this description: "{}"? Answer yes or no.'
 SAVE_EVERY = 50  # batches
 
 
-def base_scores(names, split):
+def base_scores(names, split, temperature=None):
     s = [standardise(torch.load(os.path.join(SCORE_DIR, f'{n}_{split}.pt'))['scores']) for n in names]
-    return sum(s) / len(s)
+    s = sum(s) / len(s)
+    return s if temperature is None else inverted_softmax(s, temperature)
 
 
 def load_llm():
     from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
     processor = AutoProcessor.from_pretrained(LLM)
     processor.tokenizer.padding_side = 'left'  # so the last position is every prompt's answer position
-    model = Qwen2AudioForConditionalGeneration.from_pretrained(LLM, torch_dtype=torch.float16, device_map='cuda')
+    model = Qwen2AudioForConditionalGeneration.from_pretrained(LLM, torch_dtype=torch.float16).to('cuda')  # no device_map: accelerate isn't installed
     model.eval()
     first = lambda words: sorted({processor.tokenizer.encode(w, add_special_tokens=False)[0] for w in words})
     return processor, model, first(['Yes', 'yes']), first(['No', 'no'])
@@ -67,18 +68,34 @@ def llm_margins(processor, model, yes, no, audio, captions):
     return (torch.logsumexp(logp[:, yes], -1) - torch.logsumexp(logp[:, no], -1)).cpu()
 
 
-def compute_llm(split, names, k, batch_size):
+def reuse(margins, top, path):
+    """Fills margins for (caption, clip) pairs already scored in another cache file (the LLM score of a pair
+    doesn't depend on the base ranking), so only new candidates go to the LLM."""
+    old = torch.load(path)
+    known = {(c, j): v for c, (row, vals) in enumerate(zip(old['top'].tolist(), old['margins'].tolist()))
+             for j, v in zip(row, vals) if v == v}
+    for c, row in enumerate(top.tolist()):
+        for j, clip in enumerate(row):
+            if (c, clip) in known:
+                margins[c, j] = known[c, clip]
+
+
+def compute_llm(split, names, k, batch_size, temperature=None):
     """(n_captions, K) margins for each caption's top-K clips under the base scores, cached and resumable."""
     clips = Clotho(split)
-    base = base_scores(names, split)
+    base = base_scores(names, split, temperature)
     top = base.topk(k, dim=1).indices
-    path = os.path.join(LLM_DIR, f'{"+".join(names)}_{split}_k{k}.pt')
+    tag = '' if temperature is None else f'_is{temperature}'
+    path = os.path.join(LLM_DIR, f'{"+".join(names)}{tag}_{split}_k{k}.pt')
     if os.path.exists(path):
         cache = torch.load(path)
         assert torch.equal(cache['top'], top), f'{path} was made from other base scores'
         margins = cache['margins']
     else:
         margins = torch.full(top.shape, float('nan'))
+        plain = os.path.join(LLM_DIR, f'{"+".join(names)}_{split}_k{k}.pt')
+        if tag and os.path.exists(plain):
+            reuse(margins, top, plain)
     todo = torch.isnan(margins).nonzero().tolist()
     print(f'{split}: {len(todo)} of {margins.numel()} (caption, clip) pairs left for the LLM', flush=True)
     if todo:
@@ -122,17 +139,29 @@ if __name__ == '__main__':
     parser.add_argument('--weight', type=float, help='required for test: the w chosen on val')
     parser.add_argument('--k', type=int, default=10, help='candidates reranked per caption')
     parser.add_argument('--batch-size', type=int, default=8)
+    parser.add_argument('--inverted-softmax', type=float, metavar='T',
+                        help='apply inverted softmax (temperature T, e.g. 0.5) to the base before reranking')
+    parser.add_argument('--val-map', type=float, help='with --record: the val mAP@10 that chose --weight, for the table')
+    parser.add_argument('--record', action='store_true', help='test only: append to ensemble_results.csv')
     args = parser.parse_args()
     assert args.split == 'val' or args.weight is not None, 'choose --weight on val first'
 
-    base, top, margins = compute_llm(args.split, args.base, args.k, args.batch_size)
+    base, top, margins = compute_llm(args.split, args.base, args.k, args.batch_size, args.inverted_softmax)
     target = torch.arange(base.shape[1]).repeat_interleave(5)
-    print(f'\nbase {" + ".join(args.base)} ({args.split}): mAP@10 {m_ap(base, target):.2f}')
+    print(f'\nbase {" + ".join(args.base)}{"" if args.inverted_softmax is None else f" + inverted softmax t={args.inverted_softmax}"} ({args.split}): mAP@10 {m_ap(base, target):.2f}')
     if args.split == 'val':
         results = [(m_ap(rerank(base, top, margins, w), target), w) for w in WEIGHTS]
         for v, w in results:
             print(f'  w={w:<6} mAP@10 {v:.2f}' + ('  (LLM alone)' if w == 1000 else ''))
         best_v, best_w = max(results)
-        print(f'\nChosen on val: w={best_w} (val {best_v:.2f}). Test: --split test --weight {best_w}')
+        print(f'\nChosen on val: w={best_w} (val {best_v:.2f}). Test: --split test --weight {best_w} (same --inverted-softmax)')
     else:
-        print(f'TEST mAP@10 with w={args.weight}: {m_ap(rerank(base, top, margins, args.weight), target):.2f}')
+        final = rerank(base, top, margins, args.weight)
+        print(f'TEST mAP@10 with w={args.weight}: {m_ap(final, target):.2f}')
+        if args.record:
+            system = ('ensemble' if len(args.base) > 1 else 'single') + \
+                ('' if args.inverted_softmax is None else ' + inverted softmax') + ' + Qwen2-Audio rerank'
+            record_ensemble(system, args.base, f'all given models; rerank top {args.k}, weight chosen on val',
+                            args.val_map if args.val_map is not None else float('nan'), final, target,
+                            temperature=args.inverted_softmax, rerank_weight=args.weight)
+            print('recorded in ensemble_results.csv')
