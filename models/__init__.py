@@ -85,6 +85,10 @@ MODELS.update({
     'fpasst_cross_selfattn_noskip': FPaSSTCrossSelfAttnNoSkip,
 })
 
+# BEATs at 4 tokens/s ran out of memory on an L40S with 8 recomputed layers (t7b_4tps, Dec 14); 12 saves ~10 GB
+# at about the same speed (docs/models/beats.md benchmark) and does not change the outputs.
+MODELS['beats2_cross_4tps'].recompute_layers = MODELS['beats2_cross_4tps_max'].recompute_layers = 12
+
 # Attention pooling (docs/core-study.md, after the grid) on each encoder's best token rate: PaSST 0.2/s, fPaSST 1/s.
 MODELS['passt_cross_02tps_attn'] = type('passt_cross_02tps_attn', (PaSSTCross,), {'tokens_per_second': 0.2, 'pool': 'attn'})
 MODELS['fpasst_cross_attn'] = type('fpasst_cross_attn', (FPaSSTCross,), {'pool': 'attn'})

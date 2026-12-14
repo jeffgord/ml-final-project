@@ -1,6 +1,6 @@
 """T7 with the faster BEATs encoder (models/beats2.py), and with the clip-level time encoding and per-second mask from
 models/fine_tokens.py, which T3 and T5 use (models/beats_cross.py builds its own, unscaled encoding)."""
-from models.beats2 import Beats2Encoder
+from models.beats2 import RECOMPUTE_LAYERS, Beats2Encoder
 from models.calvet import CalvetWindows
 from models.fine_tokens import TOKENS_PER_SECOND, WINDOW_SECONDS, second_mask, time_encoding
 
@@ -14,9 +14,10 @@ class Beats2Cross(CalvetWindows):
 
     tokens_per_second = TOKENS_PER_SECOND
     pool = 'avg'  # or 'max' (docs/core-study.md grid)
+    recompute_layers = RECOMPUTE_LAYERS  # memory only: recomputing more layers gives the same outputs
 
     def __init__(self):
-        super().__init__(Beats2Encoder())
+        super().__init__(Beats2Encoder(self.recompute_layers))
         self.audio_encoder.time_cells = round(WINDOW_SECONDS * self.tokens_per_second)
         self.audio_encoder.pool = self.pool
 
