@@ -1,0 +1,64 @@
+setup                                        heads       encoders        val  val+IS   test  test+IS
+t1r2 + t3r2 + t5tacos + t5dist               dual+cross  both enc      34.95   37.03  34.78    36.59
+t1r2 + t3r2 + t5r2 + t5tacos + t5dist        dual+cross  both enc      34.90   37.09  34.36    36.36
+t1r2 + t4r2 + t3r2 + t5r2 + t5tacos + t5dist dual+cross  both enc      34.79   37.21  34.23    36.36
+t1r2 + t4r2 + t3r2 + t5tacos + t5dist        dual+cross  both enc      34.78   37.37  34.49    36.61
+t1r2 + t3r2 + t5r2 + t5dist                  dual+cross  both enc      34.68   37.19  34.49    36.48
+t1r2 + t4r2 + t3r2 + t5r2 + t5dist           dual+cross  both enc      34.64   37.13  34.20    36.58
+t4r2 + t3r2 + t5tacos + t5dist               dual+cross  both enc      34.62   36.78  34.06    36.19
+t1r2 + t4r2 + t3r2 + t5dist                  dual+cross  both enc      34.62   36.87  34.33    36.72
+t1r2 + t3r2 + t5r2 + t5tacos                 dual+cross  both enc      34.60   36.78  34.26    36.29
+t3r2 + t5r2 + t5dist                         cross only  both enc      34.60   36.64  33.96    36.06
+t4r2 + t3r2 + t5r2 + t5tacos + t5dist        dual+cross  both enc      34.59   36.60  33.74    35.89
+t4r2 + t3r2 + t5dist                         dual+cross  both enc      34.52   37.03  34.08    36.48
+t1r2 + t5tacos + t5dist                      dual+cross  both enc      34.49   36.59  34.19    36.23
+t1r2 + t4r2 + t3r2 + t5tacos                 dual+cross  both enc      34.48   36.68  34.30    36.53
+t1r2 + t3r2 + t5tacos                        dual+cross  both enc      34.45   36.38  34.38    36.20
+t3r2 + t5r2 + t5tacos + t5dist               cross only  both enc      34.44   36.36  33.71    35.77
+t1r2 + t5dist                                dual+cross  both enc      34.42   36.63  34.12    35.94
+t1r2 + t4r2 + t5dist                         dual+cross  both enc      34.40   36.52  33.91    36.25
+t4r2 + t3r2 + t5tacos                        dual+cross  both enc      34.39   36.43  33.68    35.91
+t1r2 + t4r2 + t3r2 + t5r2 + t5tacos          dual+cross  both enc      34.39   36.74  34.15    36.29
+t4r2 + t3r2 + t5r2 + t5dist                  dual+cross  both enc      34.36   36.89  34.02    36.01
+t1r2 + t5r2 + t5dist                         dual+cross  both enc      34.36   36.72  34.05    36.01
+t4r2 + t3r2 + t5r2 + t5tacos                 dual+cross  both enc      34.36   36.37  33.62    35.59
+t3r2 + t5tacos + t5dist                      cross only  both enc      34.35   36.59  34.04    36.03
+t3r2 + t5r2 + t5tacos                        cross only  both enc      34.35   36.17  33.68    35.68
+t1r2 + t5r2 + t5tacos + t5dist               dual+cross  both enc      34.35   36.50  33.82    35.90
+t1r2 + t4r2 + t5tacos + t5dist               dual+cross  both enc      34.31   36.52  34.06    36.17
+t1r2 + t4r2 + t5r2 + t5tacos + t5dist        dual+cross  both enc      34.26   36.44  33.79    35.95
+t1r2 + t3r2 + t5dist                         dual+cross  both enc      34.23   36.45  34.35    36.35
+t1r2 + t4r2 + t5r2 + t5dist                  dual+cross  both enc      34.22   36.56  33.83    36.12
+t1r2 + t4r2 + t5tacos                        dual+cross  both enc      34.21   36.35  33.66    35.95
+t1r2 + t4r2 + t5r2 + t5tacos                 dual+cross  both enc      34.21   36.20  33.54    35.72
+t3r2 + t5dist                                cross only  both enc      34.18   36.30  34.06    36.06
+t3r2 + t5tacos                               cross only  both enc      34.14   35.96  33.79    35.47
+t1r2 + t5tacos                               dual+cross  both enc      34.10   36.26  33.94    35.70
+t1r2 + t5r2 + t5tacos                        dual+cross  both enc      34.09   36.27  33.62    35.53
+t1r2 + t4r2 + t3r2 + t5r2                    dual+cross  both enc      34.09   36.70  34.08    36.18
+t1r2 + t3r2 + t5r2                           dual+cross  both enc      34.07   36.63  33.99    35.85
+t4r2 + t3r2 + t5r2                           dual+cross  both enc      33.94   36.35  33.34    35.61
+t3r2 + t5r2                                  cross only  both enc      33.92   36.06  33.40    35.36
+t1r2 + t5r2                                  dual+cross  both enc      33.83   36.25  33.60    35.43
+t1r2 + t4r2 + t5r2                           dual+cross  both enc      33.79   36.17  33.29    35.54
+t4r2 + t5r2 + t5tacos + t5dist               dual+cross  fPaSST only   33.65   34.98  32.60    34.69
+t4r2 + t5tacos + t5dist                      dual+cross  fPaSST only   33.58   35.15  32.65    34.72
+t4r2 + t5r2 + t5dist                         dual+cross  fPaSST only   33.38   35.21  32.28    34.65
+t1r2 + t4r2 + t3r2                           dual+cross  both enc      33.36   35.84  33.54    35.56
+t5r2 + t5tacos + t5dist                      cross only  fPaSST only   33.28   34.87  32.30    34.31
+t4r2 + t3r2                                  dual+cross  both enc      33.15   35.44  32.86    35.01
+t4r2 + t5r2 + t5tacos                        dual+cross  fPaSST only   33.12   34.56  32.24    34.16
+t4r2 + t5dist                                dual+cross  fPaSST only   33.04   34.98  32.01    34.30
+t1r2 + t4r2                                  dual only   both enc      32.99   35.26  32.82    35.19
+t5r2 + t5dist                                cross only  fPaSST only   32.97   34.65  32.07    34.36
+t4r2 + t5tacos                               dual+cross  fPaSST only   32.93   34.49  31.95    34.25
+t5tacos + t5dist                             cross only  fPaSST only   32.76   34.58  32.25    34.14
+t5r2 + t5tacos                               cross only  fPaSST only   32.62   34.02  31.77    33.40
+t4r2 + t5r2                                  dual+cross  fPaSST only   32.54   34.21  31.36    33.45
+t1r2 + t3r2                                  dual+cross  PaSST only    32.32   34.12  32.60    34.38
+t5tacos                                      cross only  fPaSST only   31.99   33.30  31.17    32.72
+t5r2                                         cross only  fPaSST only   31.76   33.23  30.60    32.56
+t5dist                                       cross only  fPaSST only   31.58   33.59  31.50    33.24
+t1r2                                         dual only   PaSST only    31.15   33.04  31.97    33.25
+t4r2                                         dual only   fPaSST only   30.78   32.19  29.51    31.15
+t3r2                                         cross only  PaSST only    30.62   32.46  31.27    32.54

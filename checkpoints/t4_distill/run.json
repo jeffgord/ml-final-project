@@ -1,0 +1,21 @@
+{
+  "run": "t4_distill",
+  "model": "fpasst_dual",
+  "recipe": "1+distill",
+  "seed": 409194,
+  "started": "2026-12-12T18:38:28",
+  "commit": "40e7c7a",
+  "uncommitted_changes": true,
+  "slurm_job": "26431836",
+  "settings": {
+    "order_pairs_per_batch": 0,
+    "head_lr_mult": 1.0,
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
