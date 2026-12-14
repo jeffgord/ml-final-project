@@ -1,0 +1,22 @@
+{
+  "run": "t5_02tps",
+  "model": "fpasst_cross_02tps",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-13T22:47:23",
+  "commit": "f4b6083",
+  "uncommitted_changes": false,
+  "slurm_job": "26528064",
+  "settings": {
+    "online_multisound_per_batch": 0,
+    "order_pairs_per_batch": 0,
+    "head_lr_mult": 1.0,
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
