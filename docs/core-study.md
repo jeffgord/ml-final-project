@@ -22,15 +22,15 @@ Best val mAP@10, or "new" for runs still to train. Existing cells: `t3_recipe1`,
 
 | Pooling | 0.2 tokens/s | 1 token/s | 4 tokens/s |
 | --- | --- | --- | --- |
-| Average | new | 28.70 | new |
-| Max | new | new | new |
+| Average | 28.83 | 28.70 | 28.65 |
+| Max | 29.35 | 29.32 | 28.95 |
 
 **fPaSST**
 
 | Pooling | 0.2 tokens/s | 1 token/s | 4 tokens/s |
 | --- | --- | --- | --- |
-| Average | new | 30.54 | new |
-| Max | new | new | new |
+| Average | 29.96 | 30.54 | 30.30 |
+| Max | 30.29 | 30.37 | 30.43 |
 
 **BEATs**
 
