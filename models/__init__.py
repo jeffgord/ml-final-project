@@ -84,3 +84,7 @@ MODELS.update({
     'fpasst_cross_audioq': FPaSSTCrossAudioQuery,
     'fpasst_cross_selfattn_noskip': FPaSSTCrossSelfAttnNoSkip,
 })
+
+# Attention pooling (docs/core-study.md, after the grid) on each encoder's best token rate: PaSST 0.2/s, fPaSST 1/s.
+MODELS['passt_cross_02tps_attn'] = type('passt_cross_02tps_attn', (PaSSTCross,), {'tokens_per_second': 0.2, 'pool': 'attn'})
+MODELS['fpasst_cross_attn'] = type('fpasst_cross_attn', (FPaSSTCross,), {'pool': 'attn'})

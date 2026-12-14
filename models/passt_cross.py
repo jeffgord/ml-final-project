@@ -19,8 +19,14 @@ class PaSSTCross(CalvetWindows):
 
     freq_rows = 4
     tokens_per_second = TOKENS_PER_SECOND
-    pool = 'avg'  # or 'max' (docs/core-study.md grid)
+    pool = 'avg'  # or 'max' (docs/core-study.md grid), or 'attn' (learned query per cell)
     use_time_encoding = True
+
+    def __init__(self):
+        super().__init__()
+        if self.pool == 'attn':  # one query per output token of a window, zero-init: starts as average pooling
+            cells = (self.freq_rows, round(WINDOW_SECONDS * self.tokens_per_second))
+            self.pool_query = nn.Parameter(torch.zeros(*cells, 768))
 
     def audio_tokens(self, audio, audio_length):
         """Returns (B, 120, 768) tokens and a matching bool mask (other sizes in the sweep variants below)."""
@@ -35,6 +41,15 @@ class PaSSTCross(CalvetWindows):
         if self.pool == 'max':  # max over kept patches only; cells with none kept are masked below
             x = nn.functional.adaptive_max_pool2d(grid.permute(0, 3, 1, 2).masked_fill(~kept, float('-inf')), cells)
             x = x.masked_fill(weight == 0, 0)
+        elif self.pool == 'attn':  # softmax over the kept patches of each cell, scored by that cell's query
+            (F, T), D = cells, grid.shape[-1]
+            R, C = grid.shape[1] // F, grid.shape[2] // T
+            assert R * F == grid.shape[1] and C * T == grid.shape[2], 'attention pooling needs exact cells'
+            g = grid.reshape(-1, F, R, T, C, D).transpose(2, 3).reshape(-1, F, T, R * C, D)
+            k = kept.reshape(F, R, T, C).transpose(1, 2).reshape(F, T, R * C)
+            w = torch.einsum('bftpd,ftd->bftp', g.float(), self.pool_query.float())
+            w = w.masked_fill(~k, float('-inf')).softmax(-1).nan_to_num(0)  # cells with none kept: 0
+            x = torch.einsum('bftp,bftpd->bdft', w.to(g.dtype), g)            # (B * 3, D, F, T)
         else:
             x = nn.functional.adaptive_avg_pool2d(grid.permute(0, 3, 1, 2), cells)    # (B * 3, D, 4, 10)
             x = (x / weight.clamp_min(1e-8)).to(grid.dtype)

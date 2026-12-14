@@ -21,21 +21,30 @@ class FPaSSTCross(DualEncoder):
     use_time_encoding = True
     freq_augment = False
     tokens_per_second = TOKENS_PER_SECOND
-    pool = 'avg'  # or 'max' (docs/core-study.md grid)
+    pool = 'avg'  # or 'max' (docs/core-study.md grid), or 'attn' (learned query per cell)
     head_class = CalvetHead
 
     def __init__(self):
         super().__init__(FPaSST(freq_augment=self.freq_augment).load_pretrained())
         del self.audio_proj, self.text_proj  # the head does its own projections
         self.head = self.head_class()
+        if self.pool == 'attn':  # one query per output token of a window, zero-init: starts as average pooling
+            self.pool_query = nn.Parameter(torch.zeros(round(WINDOW_SECONDS * self.tokens_per_second), 768))
 
     def audio_tokens(self, audio, audio_length):
         """Returns (B, 30 * tokens_per_second, 768) tokens and a matching bool mask."""
         B, n = len(audio), WINDOW_SECONDS * SAMPLE_RATE
         frames = self.audio_encoder(audio.unfold(1, n, n).reshape(-1, n))[1]  # (B * 3, 250, 768)
-        pool = nn.functional.adaptive_max_pool1d if self.pool == 'max' else nn.functional.adaptive_avg_pool1d
-        x = pool(frames.transpose(1, 2), round(WINDOW_SECONDS * self.tokens_per_second))
-        x = x.transpose(1, 2).reshape(B, -1, frames.shape[-1])  # (B, 30, 768)
+        T = round(WINDOW_SECONDS * self.tokens_per_second)
+        if self.pool == 'attn':  # softmax over the frames of each cell, scored by that cell's query
+            assert frames.shape[1] % T == 0, 'attention pooling needs exact cells'
+            f = frames.reshape(len(frames), T, -1, frames.shape[-1])  # (B * 3, T, frames per cell, 768)
+            w = torch.einsum('btpd,td->btp', f.float(), self.pool_query.float()).softmax(-1)
+            x = torch.einsum('btp,btpd->btd', w.to(f.dtype), f)
+        else:
+            pool = nn.functional.adaptive_max_pool1d if self.pool == 'max' else nn.functional.adaptive_avg_pool1d
+            x = pool(frames.transpose(1, 2), T).transpose(1, 2)
+        x = x.reshape(B, -1, frames.shape[-1])  # (B, 30, 768)
         if self.use_time_encoding:
             x = x + time_encoding(x.shape[1], x.shape[2], x.device, self.tokens_per_second).to(x.dtype)
         return x, second_mask(audio_length, x.shape[1])

@@ -43,7 +43,7 @@ Code: each encoder's cross model takes `tokens_per_second` and `pool` ('avg' or 
 
 15 new runs: 10 PaSST and fPaSST (about 1.2 h each at 1 token/s) and 5 BEATs (about 3.7 h each, `beats2_cross`); 4 tokens/s may be slower. The grid's best cell is the stage-2 baseline.
 
-After the grid: attention pooling (one learned query per output token, attending over the patches in its cell) on each encoder's best token rate, 3 runs, compared with that rate's best fixed pooling.
+After the grid: attention pooling (one learned query per output token, attending over the patches in its cell) on each encoder's best token rate, 3 runs, compared with that rate's best fixed pooling. Best rates on val: PaSST 0.2 tokens/s, fPaSST 1 token/s, BEATs pending. Code: `pool = 'attn'` in `PaSSTCross`/`FPaSSTCross` (queries zero-initialized, so training starts from average pooling; dropped patches are skipped), registered as `passt_cross_02tps_attn` and `fpasst_cross_attn`, runs `t3_02tps_attn` and `t5_attn`, submitted with `bash slurm/submit_stage2.sh passt_cross_02tps_attn:t3_02tps_attn fpasst_cross_attn:t5_attn`. Checked on CPU (Dec 14): zero queries give exactly average pooling, gradients reach the queries. BEATs needs the same in `BeatsEncoder.pool_windows` once its best rate is known.
 
 Already run, outside the grid (supporting): PaSST at 0.5 and 2 tokens/s (`t3_05tps` 28.88, `t3_2tps` 29.23), PaSST frequency rows 1 / 2 / 8 (`t3_1row` 28.88, `t3_2rows` 28.96, `t3_8rows` 28.46), time encoding off (`t3_notime` 28.94, `t5_notime` 30.41), fPaSST at 5 tokens/s without time encoding (`t5_5tps` 30.54).
 

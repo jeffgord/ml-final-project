@@ -54,6 +54,8 @@ VARIANTS.update({  # stage-2 head variants on T5 (docs/core-study.md)
     'fpasst_cross_maxagg': ('T5', 'max over caption tokens instead of mean (eq. 7)'),
     'fpasst_cross_audioq': ('T5', 'audio tokens as queries, caption tokens as keys/values'),
     'fpasst_cross_selfattn_noskip': ('T5', 'self-attention among caption tokens, no word skip in the output'),
+    'passt_cross_02tps_attn': ('T3', '0.2 tokens/s, attention pooling'),
+    'fpasst_cross_attn': ('T5', 'attention pooling'),
 })
 # token grid (docs/core-study.md): 0.2 / 4 tokens/s and max pooling for T3, T5, T7
 for _name, _id in [('passt_cross', 'T3'), ('fpasst_cross', 'T5'), ('beats2_cross', 'T7')]:
