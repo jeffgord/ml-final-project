@@ -127,7 +127,14 @@ class SelfAttnCalvetHead(CalvetHead):
     x_i = W_O(cross-attention of T_i over the audio) + W_q(T_i)  (residual: x_i still knows which word it is)
     y_i = x_i + W_Os(multi-head self-attention over the caption's real x_j, own projections W_Qs, W_Ks, W_Vs)
     score: eq. 7 on H_i = W_o(y_i). No norm or feed-forward, like the paper. W_Os starts at zero, so training
-    starts from the one-layer head with a residual."""
+    starts from the one-layer head with a residual.
+
+    text_in_output = False (SelfAttnCalvetHeadNoSkip) drops W_q(T_i) from y: it still feeds the self-attention,
+    but y_i = W_O(cross-attention) + W_Os(...). With it in y, each H_i partly matches its own T_i whatever the
+    audio, and at initialization the score varies ~10x less across clips than CalvetHead's (checked on random
+    inputs, Dec 13), which is the likely reason t5_selfattn reached only 20.86 val mAP@10."""
+
+    text_in_output = True
 
     def __init__(self, text_dim=1024, audio_dim=768, dim=1024, heads=8):
         super().__init__(text_dim, audio_dim, dim, heads)
@@ -147,14 +154,22 @@ class SelfAttnCalvetHead(CalvetHead):
             logits = torch.einsum('thnd,ahmd->athnm', q, k) / math.sqrt(q.shape[-1])
             logits = logits.masked_fill(~a_mask[:, None, None, None, :], float('-inf'))
             heads = torch.einsum('athnm,ahmd->atnhd', logits.softmax(-1), v).flatten(-2)  # (n_a, n_text, N, dim)
-            x = (self.W_O(heads) + t[None]).flatten(0, 1)                                # (n_a * n_text, N, dim)
+            x_audio = self.W_O(heads).flatten(0, 1)
+            x = x_audio + t.repeat(len(a), 1, 1)                                        # (n_a * n_text, N, dim)
             qs, ks, vs = (self.split(W(x)) for W in (self.W_Qs, self.W_Ks, self.W_Vs))  # (n_a * n_text, h, N, d_h)
             keep = text_mask.repeat(len(a), 1)[:, None, None, :]                       # attend to real words only
             s = nn.functional.scaled_dot_product_attention(qs, ks, vs, attn_mask=keep)
-            y = x + self.W_Os(s.transpose(1, 2).flatten(-2))
+            y = (x if self.text_in_output else x_audio) + self.W_Os(s.transpose(1, 2).flatten(-2))
             H = nn.functional.normalize(self.W_o(y).float(), dim=-1).unflatten(0, (len(a), -1))
             scores.append(((H * T).sum(-1) * w).sum(-1))
         return torch.cat(scores)
+
+
+class SelfAttnCalvetHeadNoSkip(SelfAttnCalvetHead):
+    """SelfAttnCalvetHead without the caption word's own projection in the output (see text_in_output). Starts
+    exactly as the paper's head, since W_Os is zero at initialization."""
+
+    text_in_output = False
 
 
 class FPaSSTCrossSelfAttn(FPaSSTCross):
@@ -238,6 +253,11 @@ class FPaSSTCross2Layer(FPaSSTCross):
 class FPaSSTCrossMaxAgg(FPaSSTCross):
     """Score = max over caption tokens instead of eq. 7's mean (models.calvet.MaxCalvetHead)."""
     head_class = MaxCalvetHead
+
+
+class FPaSSTCrossSelfAttnNoSkip(FPaSSTCross):
+    """Self-attention among caption tokens after cross-attention, fixed (SelfAttnCalvetHeadNoSkip)."""
+    head_class = SelfAttnCalvetHeadNoSkip
 
 
 class FPaSSTCrossAudioQuery(FPaSSTCross):

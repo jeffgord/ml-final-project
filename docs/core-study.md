@@ -56,15 +56,15 @@ Baseline: the best stage-1 cell, currently `t5_recipe1` (fPaSST, 1 token/s, aver
 | Heads | 4 / 8 / 16 | `t5_4heads`, `t5_16heads` | Ready |
 | Layers | 1 / 2 | `t5_2layer_time` | Ready. `t5_2layer` exists, but without time encoding (30.37 vs `t5_notime` 30.41) |
 | Aggregation over caption tokens | mean (eq. 7) / learned weights / max | `t5_weighted` (30.39), `t5_maxagg` | Weighted done, max ready |
-| Self-attention among caption tokens after cross-attention | off / on | `t5_selfattn` (20.86, best at epoch 10) | Done, per `docs/results.md`; its `history.csv` isn't committed yet. Far below baseline, so check it trained correctly before reporting |
+| Self-attention among caption tokens after cross-attention | off / on | `t5_selfattn_noskip` | Ready. The first version, `t5_selfattn` (20.86), added each word's own projection W_q(T_i) to the head's output, so the output partly matched its own word whatever the audio (at initialization the score varied ~10× less across clips than the paper head's). The fix keeps W_q(T_i) as input to the self-attention but not in the output, and starts exactly as the paper's head |
 | Attention direction | text queries (paper) / audio queries | `t5_audioq` | Ready. Audio tokens attend to caption tokens, and the score is the mean cosine between each audio token and its output, over real (unmasked) audio tokens |
 
-Code: `models/fpasst_cross.py` (bottom) with the new heads `MaxCalvetHead` and `AudioQueryCalvetHead` in `models/calvet.py`; registry names `fpasst_cross_4heads`, `_16heads`, `_2layer`, `_maxagg`, `_audioq`. Submit all 5 on Torch with `bash slurm/submit_stage2.sh` (skips runs that exist). Checked on CPU (Dec 13): shapes, padding masks, chunking and gradients. They are built on `t5_recipe1`'s settings; if the grid picks another cell, set its `tokens_per_second`/`pool` on these classes before submitting.
+Code: `models/fpasst_cross.py` (bottom) with the new heads `MaxCalvetHead` and `AudioQueryCalvetHead` in `models/calvet.py`; registry names `fpasst_cross_4heads`, `_16heads`, `_2layer`, `_maxagg`, `_audioq`, `_selfattn_noskip`. Submit all 6 on Torch with `bash slurm/submit_stage2.sh` (skips runs that exist). Checked on CPU (Dec 13): shapes, padding masks, chunking and gradients. They are built on `t5_recipe1`'s settings; if the grid picks another cell, set its `tokens_per_second`/`pool` on these classes before submitting.
 
 Cut on purpose: full transformer block, joint dimension, late fusion with a dual encoder.
 
 ## To do
 
-- New runs: 15 in the grid, 3 attention-pooling, 5 in stage 2. Stage 2 waits for stage 1's best cell.
+- New runs: 15 in the grid, 3 attention-pooling, 6 in stage 2. Stage 2 waits for stage 1's best cell.
 - Score every core run on test with `--record`, including the older T3 sweep runs that have no test row yet, so each has a `test_ranks.txt` for bootstrap.
 - Report tables: the stage-1 grids as above, and stage 2 as one row per setting with val, test and the bootstrap difference vs its baseline.

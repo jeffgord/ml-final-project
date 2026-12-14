@@ -74,7 +74,7 @@ for _base, _cls in [('passt_cross', PaSSTCross), ('fpasst_cross', FPaSSTCross), 
                 MODELS[_name] = type(_name, (_cls,), {'tokens_per_second': _tps, 'pool': _pool})
 
 from models.fpasst_cross import (FPaSSTCross2Layer, FPaSSTCross4Heads, FPaSSTCross16Heads,  # noqa: E402
-                                  FPaSSTCrossAudioQuery, FPaSSTCrossMaxAgg)
+                                  FPaSSTCrossAudioQuery, FPaSSTCrossMaxAgg, FPaSSTCrossSelfAttnNoSkip)
 # Stage-2 head variants on T5 (docs/core-study.md)
 MODELS.update({
     'fpasst_cross_4heads': FPaSSTCross4Heads,
@@ -82,4 +82,5 @@ MODELS.update({
     'fpasst_cross_2layer': FPaSSTCross2Layer,
     'fpasst_cross_maxagg': FPaSSTCrossMaxAgg,
     'fpasst_cross_audioq': FPaSSTCrossAudioQuery,
+    'fpasst_cross_selfattn_noskip': FPaSSTCrossSelfAttnNoSkip,
 })

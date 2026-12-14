@@ -136,6 +136,7 @@ Scores of several trained models, standardised per caption and averaged. Inverte
 | `fpasst_cross_2layer` | T5 | 2-layer head (CalvetHead2) |
 | `fpasst_cross_maxagg` | T5 | max over caption tokens instead of mean (eq. 7) |
 | `fpasst_cross_audioq` | T5 | audio tokens as queries, caption tokens as keys/values |
+| `fpasst_cross_selfattn_noskip` | T5 | self-attention among caption tokens, no word skip in the output |
 | `passt_cross_02tps` | T3 | 0.2 tokens/s |
 | `passt_cross_02tps_max` | T3 | 0.2 tokens/s, max pooling |
 | `passt_cross_max` | T3 | max pooling |
