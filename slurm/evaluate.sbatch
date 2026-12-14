@@ -10,5 +10,9 @@
 #SBATCH --time=0:30:00
 #SBATCH --output=logs/%x-%j.out
 
-singularity exec --nv --overlay conda-overlay.ext3:ro /share/apps/images/cuda12.8.1-cudnn9.8.0-ubuntu24.04.2.sif \
+overlay=conda-overlay.ext3
+if [[ ! -f "$overlay" && -f ml_final.ext3 ]]; then
+  overlay=ml_final.ext3
+fi
+singularity exec --nv --overlay "$overlay:ro" /share/apps/images/cuda12.8.1-cudnn9.8.0-ubuntu24.04.2.sif \
   /bin/bash -c 'source /ext3/env.sh && python -m utils.evaluate "$@"' _ "$@"

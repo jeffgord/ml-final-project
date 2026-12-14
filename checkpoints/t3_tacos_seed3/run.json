@@ -1,0 +1,21 @@
+{
+  "run": "t3_tacos_seed3",
+  "model": "passt_cross",
+  "recipe": "2-data",
+  "seed": 3,
+  "started": "2026-12-12T16:51:25",
+  "commit": "728e3a4",
+  "uncommitted_changes": false,
+  "slurm_job": "26425063",
+  "settings": {
+    "order_pairs_per_batch": 0,
+    "head_lr_mult": 1.0,
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}

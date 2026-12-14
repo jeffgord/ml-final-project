@@ -116,6 +116,50 @@ class FPaSSTCrossWeighted(FPaSSTCross):
     head_class = WeightedCalvetHead
 
 
+class SelfAttnCalvetHead(CalvetHead):
+    """CalvetHead plus self-attention among the caption tokens after they have attended to the audio, so each
+    word can see what (and, with the time encoding, when) the other words found in the clip. In Calvet's head
+    every word is matched to the audio on its own, so nothing can compare where two words' matches are.
+
+    x_i = W_O(cross-attention of T_i over the audio) + W_q(T_i)  (residual: x_i still knows which word it is)
+    y_i = x_i + W_Os(multi-head self-attention over the caption's real x_j, own projections W_Qs, W_Ks, W_Vs)
+    score: eq. 7 on H_i = W_o(y_i). No norm or feed-forward, like the paper. W_Os starts at zero, so training
+    starts from the one-layer head with a residual."""
+
+    def __init__(self, text_dim=1024, audio_dim=768, dim=1024, heads=8):
+        super().__init__(text_dim, audio_dim, dim, heads)
+        self.W_Qs, self.W_Ks, self.W_Vs, self.W_Os = (nn.Linear(dim, dim) for _ in range(4))
+        nn.init.zeros_(self.W_Os.weight)
+        nn.init.zeros_(self.W_Os.bias)
+
+    def forward(self, audio, audio_mask, text, text_mask):
+        t = self.W_q(text)                      # (n_text, N, dim)
+        q = self.split(self.W_Q(t))             # (n_text, h, N, d_h)
+        T = nn.functional.normalize(text.float(), dim=-1)
+        w = self.token_weights(text, text_mask)
+        scores = []
+        for i in range(0, len(audio), AUDIO_CHUNK):
+            a, a_mask = audio[i:i + AUDIO_CHUNK], audio_mask[i:i + AUDIO_CHUNK]
+            k, v = self.split(self.W_K(self.W_k(a))), self.split(self.W_V(self.W_v(a)))  # (n_a, h, M, d_h)
+            logits = torch.einsum('thnd,ahmd->athnm', q, k) / math.sqrt(q.shape[-1])
+            logits = logits.masked_fill(~a_mask[:, None, None, None, :], float('-inf'))
+            heads = torch.einsum('athnm,ahmd->atnhd', logits.softmax(-1), v).flatten(-2)  # (n_a, n_text, N, dim)
+            x = (self.W_O(heads) + t[None]).flatten(0, 1)                                # (n_a * n_text, N, dim)
+            qs, ks, vs = (self.split(W(x)) for W in (self.W_Qs, self.W_Ks, self.W_Vs))  # (n_a * n_text, h, N, d_h)
+            keep = text_mask.repeat(len(a), 1)[:, None, None, :]                       # attend to real words only
+            s = nn.functional.scaled_dot_product_attention(qs, ks, vs, attn_mask=keep)
+            y = x + self.W_Os(s.transpose(1, 2).flatten(-2))
+            H = nn.functional.normalize(self.W_o(y).float(), dim=-1).unflatten(0, (len(a), -1))
+            scores.append(((H * T).sum(-1) * w).sum(-1))
+        return torch.cat(scores)
+
+
+class FPaSSTCrossSelfAttn(FPaSSTCross):
+    """T5 (with time encoding) with SelfAttnCalvetHead: caption tokens compare their audio matches."""
+
+    head_class = SelfAttnCalvetHead
+
+
 ORDER_LAMBDA = 1.0  # weight of the order penalty in the score; a fixed guess, not tuned
 
 

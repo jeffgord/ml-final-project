@@ -43,6 +43,7 @@ VARIANTS = {
     'fpasst_cross_notime_5tps': ('T5', 'no time encoding, 5 tokens/s'),
     'fpasst_cross_notime_2layer': ('T5', 'no time encoding, 2-layer head'),
     'fpasst_dual_aug': ('T4', 'frequency augmentation'),
+    'fpasst_cross_selfattn': ('T5', 'self-attention among caption tokens after cross-attention'),
 }
 # published numbers (mAP@10 on Clotho v2 test), for orientation only: different training data or recipes
 PUBLISHED = [

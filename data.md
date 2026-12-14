@@ -34,7 +34,33 @@ For either generator, source annotations can include audible background events. 
 
 ## Online training
 
-Training no longer uses the three-source clips: a clip and its reversed version must be in the same batch, or the model can match captions by which sounds occur and ignore their order. Instead, `--order-pairs N` (in `utils/train.py`, built in `OrderPairs` in `data/order.py`) puts N order pairs in every batch of 64: two events of one TACOS train recording, joined in both orders, captioned from one random training template with the events swapped, so each caption is the other clip's hard negative. Pairs are new every epoch and reproducible from the seed. Each epoch has as many batches as the real captions alone fill; the 2N pair clips take the place of real captions, which are drawn without replacement. The run records its recipe as e.g. `1+order8`. For a recipe-1 pilot on T5:
+### Three-source training
+
+From the repo root on Torch, with the shared TACOS train cache, Clotho splits, fPaSST weights and the project environment available:
+
+```bash
+bash slurm/submit_multisound.sh
+# After training finishes
+sbatch slurm/evaluate.sbatch --model fpasst_cross --checkpoint checkpoints/t5_multisound8/best.pt --record
+```
+
+This pilot uses the same fPaSST cross-attention model, default seed (409194), optimizer and number of updates as the Clotho-only T5 control. Each batch contains 56 Clotho caption examples and 8 synthetic caption examples. The loader draws a new pool of seeded three-source clips each epoch and samples their five caption views. It generates the waveform and text on demand in memory. Validation and test use the original Clotho splits.
+
+To change the mix or run name, use `sbatch slurm/train.sbatch fpasst_cross RUN --tacos-multisound N` (1–63 examples per batch). Include `--tacos` to mix real TACOS weak captions into the real-caption pool as a separate experiment. Use a different run name for each trial. The online modes are mutually exclusive; distillation has no cached teacher targets for synthetic examples. Training and Clotho evaluation accept either project-root overlay name, `conda-overlay.ext3` or `ml_final.ext3`, containing the project environment at `/ext3/env.sh`.
+
+#### Clotho v2 test results (Dec 13, 2026)
+
+For [`t5_multisound8`](checkpoints/t5_multisound8/run.json) (recipe `1+multisound8`), validation mAP@10 peaked at 30.44% in [epoch 12](checkpoints/t5_multisound8/history.csv). The table shows that checkpoint's [test metrics](results.csv) across [5,225 captions](checkpoints/t5_multisound8/test_ranks.txt).
+
+| mAP@10 (%) | R@1 (%) | R@5 (%) | R@10 (%) |
+| ---: | ---: | ---: | ---: |
+| 29.96 | 18.64 | 45.67 | 59.81 |
+
+Test mAP@10 was 0.41 percentage points lower than the Clotho-only control (`t5_recipe1`, 30.37%). Both runs used seed 409194. The evaluation recorded uncommitted changes at `a522810`.
+
+### Paired-order training
+
+`--order-pairs N` (in `utils/train.py`, built in `OrderPairs` in `data/order.py`) puts N order pairs in every batch of 64: two events of one TACOS train recording, joined in both orders, captioned from one random training template with the events swapped, so each caption is the other clip's hard negative. Pairs are new every epoch and reproducible from the seed. Each epoch has as many batches as the real captions alone fill; the 2N pair clips take the place of real captions, which are drawn without replacement. The run records its recipe as e.g. `1+order8`. For a recipe-1 pilot on T5:
 
 ```bash
 sbatch slurm/train.sbatch fpasst_cross t5_order8 --order-pairs 8
