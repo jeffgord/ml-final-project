@@ -172,6 +172,13 @@ Scores of several trained models, standardised per caption and averaged. Inverte
 | `beats2_cross_max` | T7 | max pooling |
 | `beats2_cross_4tps` | T7 | 4 tokens/s |
 | `beats2_cross_4tps_max` | T7 | 4 tokens/s, max pooling |
+| `passt_cross_02tps_max_4heads` | T3 | 0.2 tokens/s, max pooling; 4 attention heads |
+| `passt_cross_02tps_max_16heads` | T3 | 0.2 tokens/s, max pooling; 16 attention heads |
+| `passt_cross_02tps_max_2layer` | T3 | 0.2 tokens/s, max pooling; 2-layer head (CalvetHead2) |
+| `passt_cross_02tps_max_maxagg` | T3 | 0.2 tokens/s, max pooling; max over caption tokens instead of mean (eq. 7) |
+| `passt_cross_02tps_max_audioq` | T3 | 0.2 tokens/s, max pooling; audio tokens as queries, caption tokens as keys/values |
+| `passt_cross_02tps_max_selfattn_noskip` | T3 | 0.2 tokens/s, max pooling; self-attention among caption tokens, no word skip in the output |
+| `passt_cross_02tps_max_weighted` | T3 | 0.2 tokens/s, max pooling; learned caption-token weights in the score |
 
 ## Published numbers (orientation only)
 

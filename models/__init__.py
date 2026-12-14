@@ -88,3 +88,10 @@ MODELS.update({
 # Attention pooling (docs/core-study.md, after the grid) on each encoder's best token rate: PaSST 0.2/s, fPaSST 1/s.
 MODELS['passt_cross_02tps_attn'] = type('passt_cross_02tps_attn', (PaSSTCross,), {'tokens_per_second': 0.2, 'pool': 'attn'})
 MODELS['fpasst_cross_attn'] = type('fpasst_cross_attn', (FPaSSTCross,), {'pool': 'attn'})
+
+# Stage-2 head variants repeated on PaSST's best stage-1 cell (0.2 tokens/s, max pooling; baseline t3_02tps_max),
+# e.g. passt_cross_02tps_max_4heads. Same heads as the T5 variants above.
+for _suffix in ('4heads', '16heads', '2layer', 'maxagg', 'audioq', 'selfattn_noskip', 'weighted'):
+    _name = 'passt_cross_02tps_max_' + _suffix
+    MODELS[_name] = type(_name, (PaSSTCross,), {'tokens_per_second': 0.2, 'pool': 'max',
+                         'head_class': staticmethod(MODELS['fpasst_cross_' + _suffix].head_class)})

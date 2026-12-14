@@ -61,6 +61,8 @@ Baseline: the best stage-1 cell, currently `t5_recipe1` (fPaSST, 1 token/s, aver
 
 Code: `models/fpasst_cross.py` (bottom) with the new heads `MaxCalvetHead` and `AudioQueryCalvetHead` in `models/calvet.py`; registry names `fpasst_cross_4heads`, `_16heads`, `_2layer`, `_maxagg`, `_audioq`, `_selfattn_noskip`. Submit all 6 on Torch with `bash slurm/submit_stage2.sh` (skips runs that exist). Checked on CPU (Dec 13): shapes, padding masks, chunking and gradients. They are built on `t5_recipe1`'s settings; if the grid picks another cell, set its `tokens_per_second`/`pool` on these classes before submitting.
 
+Repeated on PaSST's best stage-1 cell (0.2 tokens/s, max pooling, baseline `t3_02tps_max`, val 29.35), Dec 14: the same 7 head settings (including learned weights), registered as `passt_cross_02tps_max_<setting>` (`4heads`, `16heads`, `2layer`, `maxagg`, `audioq`, `selfattn_noskip`, `weighted`), runs `t3_02tps_max_<setting>`. Submit with `bash slurm/submit_stage2.sh` and those `MODEL:RUN` pairs. BEATs follows once its grid is in.
+
 Cut on purpose: full transformer block, joint dimension, late fusion with a dual encoder.
 
 ## To do
