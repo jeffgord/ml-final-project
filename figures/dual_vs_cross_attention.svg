@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="560" viewBox="0 0 1080 560" font-family="Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+<marker id="art" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3B6FB6"/></marker>
+<marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D9822B"/></marker>
+<marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7B5EA7"/></marker>
+</defs>
+<rect width="1080" height="560" fill="white"/>
+<rect x="10" y="10" width="1060" height="225" rx="10" fill="#FAFAFA" stroke="#DDD"/>
+<text x="26" y="38" font-size="16" text-anchor="start" font-weight="bold" fill="#222" font-style="normal">(a) Dual encoder</text>
+<text x="111" y="83" font-size="13" text-anchor="middle" font-weight="normal" fill="#222" font-style="italic">“a dog barks as cars pass”</text>
+<polyline points="26,162.0 27,167.3 28,160.9 29,156.4 30,165.2 31,164.5 32,159.9 33,156.5 34,166.3 35,164.0 36,151.0 37,160.9 38,173.1 39,161.1 40,152.1 41,164.1 42,171.7 43,153.8 44,154.3 45,172.4 46,168.9 47,156.5 48,157.6 49,175.0 50,162.4 51,155.8 52,165.9 53,173.9 54,154.5 55,146.4 56,173.3 57,175.1 58,151.6 59,153.9 60,174.7 61,166.0 62,141.9 63,162.6 64,170.5 65,158.8 66,142.9 67,169.3 68,174.0 69,153.9 70,154.2 71,172.6 72,165.7 73,148.0 74,160.9 75,180.1 76,159.4 77,145.2 78,168.9 79,176.8 80,153.6 81,157.3 82,173.8 83,169.1 84,148.9 85,159.7 86,173.0 87,161.8 88,150.9 89,164.4 90,167.3 91,160.0 92,154.6 93,169.2 94,164.1 95,155.1 96,160.1 97,165.3 98,162.5 99,155.4 100,163.0 101,164.5 102,159.8 103,159.6 104,166.2 105,165.4 106,155.2 107,157.1 108,168.2 109,164.9 110,156.2 111,161.9 112,170.8 113,161.0 114,156.5 115,166.0 116,170.6 117,157.7 118,158.7 119,174.6 120,165.6 121,145.9 122,159.3 123,172.3 124,160.9 125,149.6 126,167.1 127,174.7 128,153.9 129,150.8 130,177.3 131,169.5 132,150.3 133,156.7 134,172.0 135,162.6 136,140.4 137,165.0 138,176.2 139,159.0 140,151.3 141,172.1 142,166.5 143,149.0 144,155.0 145,168.8 146,165.1 147,149.3 148,162.9 149,172.5 150,157.3 151,148.2 152,165.1 153,166.7 154,152.1 155,152.6 156,168.9 157,165.4 158,151.4 159,161.3 160,169.8 161,160.9 162,155.1 163,165.6 164,167.1 165,158.0 166,155.8 167,164.6 168,165.3 169,154.9 170,160.9 171,165.9 172,161.9 173,158.3 174,162.9 175,166.3 176,158.9 177,159.6 178,165.1 179,164.9 180,155.0 181,159.8 182,170.8 183,162.6 184,156.1 185,163.1 186,172.8 187,159.1 188,156.7 189,165.2 190,168.9 191,156.9 192,155.1 193,175.0 194,164.0 195,153.6 196,161.6" fill="none" stroke="#D9822B" stroke-width="1.2"/>
+<path d="M202,78 L222,78" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M202,162 L222,162" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="226" y="58" width="110" height="40" rx="8" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.5"/>
+<text x="281.0" y="82.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">Text encoder</text>
+<rect x="226" y="142" width="110" height="40" rx="8" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.5"/>
+<text x="281.0" y="166.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">Audio encoder</text>
+<path d="M336,78 L362,78" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M336,162 L362,162" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="366" y="68.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="392" y="68.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="418" y="68.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="470" y="68.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<text x="454.0" y="83" font-size="16" text-anchor="middle" font-weight="bold" fill="#3B6FB6" font-style="normal">…</text>
+<text x="428.0" y="108" font-size="11" text-anchor="middle" font-weight="normal" fill="#3B6FB6" font-style="normal">text tokens</text>
+<rect x="366" y="124.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="124.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="124.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="124.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="366" y="144.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="144.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="144.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="144.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="366" y="164.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="164.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="164.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="164.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="366" y="184.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="184.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="184.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="184.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<text x="434.0" y="167" font-size="16" text-anchor="middle" font-weight="bold" fill="#D9822B" font-style="normal">…</text>
+<text x="414.0" y="218.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#D9822B" font-style="normal">audio patch tokens</text>
+<path d="M496,78 L616,78" fill="none" stroke="#3B6FB6" stroke-width="1.6" marker-end="url(#art)"/>
+<path d="M468,162 L616,162" fill="none" stroke="#D9822B" stroke-width="1.6" marker-end="url(#ara)"/>
+<rect x="620" y="63" width="80" height="30" rx="8" fill="#F0F0F0" stroke="#888" stroke-width="1.5"/>
+<text x="660.0" y="82.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">pool</text>
+<rect x="620" y="147" width="80" height="30" rx="8" fill="#F0F0F0" stroke="#888" stroke-width="1.5"/>
+<text x="660.0" y="166.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">pool</text>
+<path d="M700,78 L736,78" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M700,162 L736,162" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="740" y="66" width="24" height="24" rx="4" fill="#3B6FB6"/>
+<rect x="740" y="150" width="24" height="24" rx="4" fill="#D9822B"/>
+<text x="772" y="83" font-size="13" text-anchor="start" font-weight="bold" fill="#3B6FB6" font-style="normal">t</text>
+<text x="772" y="167" font-size="13" text-anchor="start" font-weight="bold" fill="#D9822B" font-style="normal">a</text>
+<path d="M786,78 L928,114.0" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M786,162 L928,126.0" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<circle cx="950" cy="120.0" r="20" fill="white" stroke="#222" stroke-width="1.6"/>
+<text x="950" y="125.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">cos</text>
+<path d="M970,120.0 L1000,120.0" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="1006" y="125.0" font-size="14" text-anchor="start" font-weight="bold" fill="#222" font-style="normal">score</text>
+<rect x="10" y="250" width="1060" height="298" rx="10" fill="#FAFAFA" stroke="#DDD"/>
+<text x="26" y="278" font-size="16" text-anchor="start" font-weight="bold" fill="#222" font-style="normal">(b) Cross-attention</text>
+<text x="111" y="365" font-size="13" text-anchor="middle" font-weight="normal" fill="#222" font-style="italic">“a dog barks as cars pass”</text>
+<polyline points="26,468.0 27,473.3 28,466.9 29,462.4 30,471.2 31,470.5 32,465.9 33,462.5 34,472.3 35,470.0 36,457.0 37,466.9 38,479.1 39,467.1 40,458.1 41,470.1 42,477.7 43,459.8 44,460.3 45,478.4 46,474.9 47,462.5 48,463.6 49,481.0 50,468.4 51,461.8 52,471.9 53,479.9 54,460.5 55,452.4 56,479.3 57,481.1 58,457.6 59,459.9 60,480.7 61,472.0 62,447.9 63,468.6 64,476.5 65,464.8 66,448.9 67,475.3 68,480.0 69,459.9 70,460.2 71,478.6 72,471.7 73,454.0 74,466.9 75,486.1 76,465.4 77,451.2 78,474.9 79,482.8 80,459.6 81,463.3 82,479.8 83,475.1 84,454.9 85,465.7 86,479.0 87,467.8 88,456.9 89,470.4 90,473.3 91,466.0 92,460.6 93,475.2 94,470.1 95,461.1 96,466.1 97,471.3 98,468.5 99,461.4 100,469.0 101,470.5 102,465.8 103,465.6 104,472.2 105,471.4 106,461.2 107,463.1 108,474.2 109,470.9 110,462.2 111,467.9 112,476.8 113,467.0 114,462.5 115,472.0 116,476.6 117,463.7 118,464.7 119,480.6 120,471.6 121,451.9 122,465.3 123,478.3 124,466.9 125,455.6 126,473.1 127,480.7 128,459.9 129,456.8 130,483.3 131,475.5 132,456.3 133,462.7 134,478.0 135,468.6 136,446.4 137,471.0 138,482.2 139,465.0 140,457.3 141,478.1 142,472.5 143,455.0 144,461.0 145,474.8 146,471.1 147,455.3 148,468.9 149,478.5 150,463.3 151,454.2 152,471.1 153,472.7 154,458.1 155,458.6 156,474.9 157,471.4 158,457.4 159,467.3 160,475.8 161,466.9 162,461.1 163,471.6 164,473.1 165,464.0 166,461.8 167,470.6 168,471.3 169,460.9 170,466.9 171,471.9 172,467.9 173,464.3 174,468.9 175,472.3 176,464.9 177,465.6 178,471.1 179,470.9 180,461.0 181,465.8 182,476.8 183,468.6 184,462.1 185,469.1 186,478.8 187,465.1 188,462.7 189,471.2 190,474.9 191,462.9 192,461.1 193,481.0 194,470.0 195,459.6 196,467.6" fill="none" stroke="#D9822B" stroke-width="1.2"/>
+<path d="M202,360 L222,360" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M202,468 L222,468" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="226" y="340" width="110" height="40" rx="8" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.5"/>
+<text x="281.0" y="364.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">Text encoder</text>
+<rect x="226" y="448" width="110" height="40" rx="8" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.5"/>
+<text x="281.0" y="472.55" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">Audio encoder</text>
+<path d="M336,360 L362,360" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M336,468 L362,468" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="366" y="350.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="392" y="350.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="418" y="350.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="470" y="350.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<text x="454.0" y="365" font-size="16" text-anchor="middle" font-weight="bold" fill="#3B6FB6" font-style="normal">…</text>
+<text x="428.0" y="390" font-size="11" text-anchor="middle" font-weight="normal" fill="#3B6FB6" font-style="normal">text tokens</text>
+<rect x="366" y="430.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="430.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="430.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="430.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="366" y="450.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="450.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="450.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="450.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="366" y="470.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="470.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="470.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="470.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="366" y="490.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="386" y="490.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="406" y="490.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<rect x="446" y="490.0" width="16" height="16" rx="3" fill="#F8E3CC" stroke="#D9822B" stroke-width="1.3"/>
+<text x="434.0" y="473" font-size="16" text-anchor="middle" font-weight="bold" fill="#D9822B" font-style="normal">…</text>
+<text x="414.0" y="524.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#D9822B" font-style="normal">audio patch tokens</text>
+<rect x="620" y="355" width="120" height="100" rx="8" fill="#E7E0F1" stroke="#7B5EA7" stroke-width="1.5"/>
+<text x="680.0" y="410.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">attention</text>
+<text x="628" y="383" font-size="11" text-anchor="start" font-weight="bold" fill="#3B6FB6" font-style="normal">Q</text>
+<text x="628" y="443" font-size="11" text-anchor="start" font-weight="bold" fill="#D9822B" font-style="normal">K, V</text>
+<path d="M496,360 L596,360 L596,379 L616,379" fill="none" stroke="#3B6FB6" stroke-width="1.6" marker-end="url(#art)"/>
+<path d="M468,468 L596,468 L596,439 L616,439" fill="none" stroke="#D9822B" stroke-width="1.6" marker-end="url(#ara)"/>
+<path d="M560,360 L560,310 L776,310 L776,365 L792,365" fill="none" stroke="#3B6FB6" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#art)"/>
+<path d="M740,397 L792,397" fill="none" stroke="#7B5EA7" stroke-width="1.6" marker-end="url(#arm)"/>
+<rect x="796" y="351.0" width="28" height="60" rx="5" fill="white" stroke="#BBB" stroke-width="1"/>
+<path d="M810.0,411.0 L810.0,431" fill="none" stroke="#888" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="810.0" cy="443" r="11" fill="white" stroke="#222" stroke-width="1.3"/>
+<text x="810.0" y="446" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">cos</text>
+<line x1="810.0" y1="454" x2="854.2" y2="473" stroke="#888" stroke-width="1.1"/>
+<rect x="800" y="355.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="800" y="387.0" width="20" height="20" rx="3" fill="#E7E0F1" stroke="#7B5EA7" stroke-width="1.3"/>
+<rect x="830" y="351.0" width="28" height="60" rx="5" fill="white" stroke="#BBB" stroke-width="1"/>
+<path d="M844.0,411.0 L844.0,431" fill="none" stroke="#888" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="844.0" cy="443" r="11" fill="white" stroke="#222" stroke-width="1.3"/>
+<text x="844.0" y="446" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">cos</text>
+<line x1="844.0" y1="454" x2="866.1" y2="473" stroke="#888" stroke-width="1.1"/>
+<rect x="834" y="355.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="834" y="387.0" width="20" height="20" rx="3" fill="#E7E0F1" stroke="#7B5EA7" stroke-width="1.3"/>
+<rect x="864" y="351.0" width="28" height="60" rx="5" fill="white" stroke="#BBB" stroke-width="1"/>
+<path d="M878.0,411.0 L878.0,431" fill="none" stroke="#888" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="878.0" cy="443" r="11" fill="white" stroke="#222" stroke-width="1.3"/>
+<text x="878.0" y="446" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">cos</text>
+<line x1="878.0" y1="454" x2="878.0" y2="473" stroke="#888" stroke-width="1.1"/>
+<rect x="868" y="355.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="868" y="387.0" width="20" height="20" rx="3" fill="#E7E0F1" stroke="#7B5EA7" stroke-width="1.3"/>
+<rect x="932" y="351.0" width="28" height="60" rx="5" fill="white" stroke="#BBB" stroke-width="1"/>
+<path d="M946.0,411.0 L946.0,431" fill="none" stroke="#888" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="946.0" cy="443" r="11" fill="white" stroke="#222" stroke-width="1.3"/>
+<text x="946.0" y="446" font-size="8.5" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">cos</text>
+<line x1="946.0" y1="454" x2="901.8" y2="473" stroke="#888" stroke-width="1.1"/>
+<rect x="936" y="355.0" width="20" height="20" rx="3" fill="#DCE6F4" stroke="#3B6FB6" stroke-width="1.3"/>
+<rect x="936" y="387.0" width="20" height="20" rx="3" fill="#E7E0F1" stroke="#7B5EA7" stroke-width="1.3"/>
+<text x="912.0" y="370" font-size="16" text-anchor="middle" font-weight="bold" fill="#3B6FB6" font-style="normal">…</text>
+<text x="912.0" y="402" font-size="16" text-anchor="middle" font-weight="bold" fill="#7B5EA7" font-style="normal">…</text>
+<text x="912.0" y="448" font-size="16" text-anchor="middle" font-weight="bold" fill="#666" font-style="normal">…</text>
+<text x="966" y="370" font-size="13" text-anchor="start" font-weight="bold" fill="#3B6FB6" font-style="normal">T<tspan dy="4" font-size="9.8">i</tspan><tspan dy="-4"></tspan></text>
+<text x="966" y="402" font-size="13" text-anchor="start" font-weight="bold" fill="#7B5EA7" font-style="normal">H<tspan dy="4" font-size="9.8">i</tspan><tspan dy="-4"></tspan></text>
+<rect x="838.0" y="473" width="80" height="30" rx="8" fill="#F0F0F0" stroke="#888" stroke-width="1.5"/>
+<text x="878.0" y="492.2" font-size="12" text-anchor="middle" font-weight="bold" fill="#222" font-style="normal">pool</text>
+<path d="M918.0,488 L1000,488" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="1006" y="493" font-size="14" text-anchor="start" font-weight="bold" fill="#222" font-style="normal">score</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4OGRkMzA0Ny1mNDNjLTQwNGItODliOS1mNGNmNTRiNDE1NzcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDqLUJ1MoY6EufEQL8XTe9gAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjY2RjYzhjMy1jNzZjLTQ3ZGQtOTVlOS02ZDQ1OTk3MTUzOGNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoplPbPlW2Q/DaLq+PMaLKNAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggTjfkMqJYUuxWBl4hbzw3KIGhFxfqwO123nZmevvU6s2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaBSS4uUf9PfomSAxw0d9s7wAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINoH8miNgEUMyvy+6wZJZiph9+EPP/rvz4d4b6ZNQ1z/ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GUoWZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjg4ZGQzMDQ3LWY0M2MtNDA0Yi04OWI5LWY0Y2Y1NGI0MTU3Ny9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmYxZTU4OWQ5LTg3MTQtNDliMS04ZWQ4LTRiNzU5N2JlZjg3OHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBON+QyolhS7FYGXiFvPDcogaEXF+rA7XbedmZ6+9TqzaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggo8dA2qmLPRQc07Mr3RIVDDH68rqm/XS+E9FADVJ8Yg2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg6GfD+Y87wBvyJhlRhY0dT+/gpK5xFMz/DPKThISBzxx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJTfDwVYh8GQLU0Vsiuou6fk99rNtrBc1nw7VqY4SlpjsL5vWm1NmVCL6VM5ZMVvI1WA7vOfQLnIuasXZ/2kIzw=</c2pa:manifest></metadata></svg>
