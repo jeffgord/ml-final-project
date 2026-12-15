@@ -1,0 +1,22 @@
+{
+  "run": "t7b_02tps_max_maxagg",
+  "model": "beats2_cross_02tps_max_maxagg",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-15T03:38:41",
+  "commit": "afbe8e7",
+  "uncommitted_changes": false,
+  "slurm_job": "26650271",
+  "settings": {
+    "online_multisound_per_batch": 0,
+    "order_pairs_per_batch": 0,
+    "head_lr_mult": 1.0,
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
