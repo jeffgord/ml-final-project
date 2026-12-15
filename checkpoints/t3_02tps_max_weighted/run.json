@@ -1,0 +1,22 @@
+{
+  "run": "t3_02tps_max_weighted",
+  "model": "passt_cross_02tps_max_weighted",
+  "recipe": 1,
+  "seed": 409194,
+  "started": "2026-12-14T22:44:13",
+  "commit": "901372e",
+  "uncommitted_changes": true,
+  "slurm_job": "26593228",
+  "settings": {
+    "online_multisound_per_batch": 0,
+    "order_pairs_per_batch": 0,
+    "head_lr_mult": 1.0,
+    "batch_size": 64,
+    "epochs": 20,
+    "lr": 2e-05,
+    "min_lr": 1e-07,
+    "warmup_epochs": 1,
+    "rampdown_stop": 15,
+    "tau": 0.05
+  }
+}
