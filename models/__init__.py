@@ -99,3 +99,8 @@ for _suffix in ('4heads', '16heads', '2layer', 'maxagg', 'audioq', 'selfattn_nos
     _name = 'passt_cross_02tps_max_' + _suffix
     MODELS[_name] = type(_name, (PaSSTCross,), {'tokens_per_second': 0.2, 'pool': 'max',
                          'head_class': staticmethod(MODELS['fpasst_cross_' + _suffix].head_class)})
+# Same for BEATs' best stage-1 cell (0.2 tokens/s, max pooling; baseline t7b_02tps_max), e.g. beats2_cross_02tps_max_4heads.
+for _suffix in ('4heads', '16heads', '2layer', 'maxagg', 'audioq', 'selfattn_noskip', 'weighted'):
+    _name = 'beats2_cross_02tps_max_' + _suffix
+    MODELS[_name] = type(_name, (MODELS['beats2_cross_02tps_max'],),
+                         {'head_class': staticmethod(MODELS['fpasst_cross_' + _suffix].head_class)})

@@ -65,6 +65,7 @@ for _name, _id in [('passt_cross', 'T3'), ('fpasst_cross', 'T5'), ('beats2_cross
 # stage-2 head variants repeated on PaSST's best stage-1 cell (0.2 tokens/s, max pooling)
 for _suffix in ('4heads', '16heads', '2layer', 'maxagg', 'audioq', 'selfattn_noskip', 'weighted'):
     VARIANTS['passt_cross_02tps_max_' + _suffix] = ('T3', '0.2 tokens/s, max pooling; ' + VARIANTS['fpasst_cross_' + _suffix][1])
+    VARIANTS['beats2_cross_02tps_max_' + _suffix] = ('T7', '0.2 tokens/s, max pooling; ' + VARIANTS['fpasst_cross_' + _suffix][1])
 # published numbers (mAP@10 on Clotho v2 test), for orientation only: different training data or recipes
 PUBLISHED = [
     ('salsa (Primus & Widmer), Clotho-only stage 1, PaSST dual encoder', '28.20 (README) / 28.93 (paper)'),
